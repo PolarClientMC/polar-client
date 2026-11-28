@@ -15,6 +15,8 @@ const CATALOG = {
     { id: 'halo', name: 'Halo', type: 'head' },
     { id: 'pack', name: 'Backpack', type: 'back' },
     { id: 'aura_snow', name: 'Snowfall', type: 'aura' },
+    { id: 'wings_vex', name: 'Vex Wings', type: 'wings', special: true, collection: 'vex' },
+    { id: 'head_vex', name: 'Vex Crown', type: 'head', special: true, collection: 'vex' },
   ],
 };
 useCatalog(CATALOG);
@@ -217,7 +219,7 @@ test('admin: password, special cosmetics, codes, blocking', async () => {
   const alice = await signIn(call, mojang, ALICE);
   let stats = (await call('GET', '/v1/admin/stats', { admin })).data;
   assert.equal(stats.players, 1);
-  assert.equal(stats.special, 1);
+  assert.equal(stats.special, 3);
   // give Alice the founder cape by name; she can wear it; take it back and it drops off
   let p = await call('POST', '/v1/admin/grant', { admin, body: { player: 'alice', item: 'cape_founder' } });
   assert.equal(p.status, 200, JSON.stringify(p.data));
@@ -247,6 +249,24 @@ test('admin: password, special cosmetics, codes, blocking', async () => {
   const codes = (await call('GET', '/v1/admin/codes', { admin })).data.codes;
   assert.deepEqual(codes.map((c) => c.uses_left).sort(), [0, 1]);
   assert.equal((await call('DELETE', `/v1/admin/codes?code=${encodeURIComponent(made.data.made[1])}`, { admin })).data.codes.length, 1);
+  // one code for a whole collection and a name tag, with our own text, used by many players
+  const set = await call('POST', '/v1/admin/codes', { admin, body: { collection: 'vex', tag: 'vexcraft', custom: 'vex-craft', uses: 50, count: 5 } });
+  assert.equal(set.status, 200, JSON.stringify(set.data));
+  assert.deepEqual(set.data.made, ['VEXCRAFT'], 'own text, one code');
+  assert.equal((await call('POST', '/v1/admin/codes', { admin, body: { collection: 'vex', custom: 'VEXCRAFT' } })).status, 409, 'taken');
+  r = await call('POST', '/v1/redeem', { token: bob, body: { code: 'vexcraft' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.items.sort(), ['head_vex', 'wings_vex']);
+  assert.deepEqual(r.data.tags, ['vexcraft']);
+  assert.equal(r.data.name, 'Vex Wings, Vex Crown and the VEXCRAFT name tag');
+  const bobMe = (await call('GET', '/v1/me', { token: bob })).data;
+  assert.ok(bobMe.owned.includes('wings_vex') && bobMe.owned.includes('head_vex'));
+  assert.equal((await call('POST', '/v1/redeem', { token: bob, body: { code: 'VEXCRAFT' } })).status, 409, 'once each');
+  // someone who already has part of it still gets the rest
+  await call('POST', '/v1/admin/grant', { admin, body: { player: dash(ALICE.id), item: 'wings_vex' } });
+  r = await call('POST', '/v1/redeem', { token: alice, body: { code: 'VEXCRAFT' } });
+  assert.deepEqual(r.data.items, ['head_vex']);
+  assert.equal((await call('POST', '/v1/admin/codes', { admin, body: { collection: 'nope' } })).status, 400);
   // blocking closes the live connection and refuses the token
   await goOnline(hub, bob);
   p = await call('POST', '/v1/admin/ban', { admin, body: { player: 'Bob_2', banned: true } });
@@ -254,7 +274,7 @@ test('admin: password, special cosmetics, codes, blocking', async () => {
   assert.equal(p.data.online, false);
   assert.equal((await call('GET', '/v1/me', { token: bob })).status, 403);
   stats = (await call('GET', '/v1/admin/stats', { admin })).data;
-  assert.equal(stats.grants, 2);
+  assert.equal(stats.grants, 6, '2 from codes before, then the Vex set: 2 for Bob, 1 given and 1 redeemed for Alice');
 });
 
 test('friends: requests, accepting, who is online and where, invites, removing', async () => {

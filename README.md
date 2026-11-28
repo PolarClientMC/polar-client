@@ -93,7 +93,7 @@ Signing in uses Minecraft's own server check: the launcher tells Mojang the play
 
 Run `deploy-server.bat` again whenever you change the server or the cosmetics (sign-ins and data are kept). `deploy-server.bat --new-admin-password` makes a new admin password.
 
-**Admin page:** `https://<your server>/admin`, with the admin password. It shows how many players use Polar and how many are online, looks up a player by name to give or take back special cosmetics or block them, and makes codes (one or many, each usable once or many times, with a note) that players redeem in the wardrobe.
+**Admin page:** `https://<your server>/admin`, with the admin password. It shows how many players use Polar and how many are online, looks up a player by name to give or take back special cosmetics or block them, and makes codes (one or many, each usable once or many times, with a note) that players redeem in the wardrobe. One code can give a single cosmetic or a whole collection (for example every VexCraft cosmetic) plus a name tag, and you can type your own code text (like `VEXCRAFT`) for one shared code that many players use, each once.
 
 **Making cosmetics:** they're drawn in code in `tools/cosmetics/` (`capes.py`, `wings.py`, `heads.py`, `backs.py`, `auras.py`; needs Python with numpy, scipy and Pillow). `python tools/cosmetics/build.py` builds every texture, model and the catalogue into `server/public/cosmetics/`; `python tools/cosmetics/thumbs.py` (needs Playwright) renders the wardrobe thumbnails; `tools/cosmetics/preview/index.html` shows them in 3D (serve the repository folder, e.g. `python -m http.server`, and open `/tools/cosmetics/preview/index.html?items=cape_aurora,wings_frost`). Then run `deploy-server.bat`.
 

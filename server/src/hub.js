@@ -23,6 +23,32 @@ const MAX_LOOKUP = 200;
 const MAX_SOCKETS = 4; // per player: the launcher and the game, with room for a reconnect
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
 
+/** A code as people type it: POLAR codes in groups (POLAR-ABCD-EFGH), your own codes as they are. */
+function prettyCode(c) {
+  return /^POLAR[A-Z2-9]{8}$/.test(c) ? `${c.slice(0, 5)}-${c.slice(5, 9)}-${c.slice(9)}` : c;
+}
+
+/** What a code gives: its `item` column is one id, or several separated by commas, with name tags as tag:<id>. */
+function codeContents(stored) {
+  const items = [];
+  const tags = [];
+  for (const part of String(stored || '').split(',')) {
+    if (part.startsWith('tag:')) {
+      const t = TAG_BY_ID.get(part.slice(4));
+      if (t) tags.push(t);
+    } else {
+      const it = ITEMS.get(part);
+      if (it) items.push(it);
+    }
+  }
+  return { items, tags };
+}
+
+function joinNames(names) {
+  if (names.length <= 1) return names[0] || '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS players (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, first_seen INTEGER NOT NULL DEFAULT 0,
      last_seen INTEGER NOT NULL DEFAULT 0, banned INTEGER NOT NULL DEFAULT 0)`,
@@ -537,18 +563,30 @@ export class Hub {
     return this.ctx.storage.transactionSync(() => {
       const row = this.sql.exec('SELECT code, item, uses_left FROM codes WHERE code = ?', code).toArray()[0];
       if (!row) throw new HttpError(404, "That code doesn't exist.");
-      const item = ITEMS.get(row.item);
-      if (!item) throw new HttpError(410, 'That cosmetic is no longer available.');
+      const { items, tags } = codeContents(row.item);
+      if (!items.length && !tags.length) throw new HttpError(410, 'That cosmetic is no longer available.');
       if (this.sql.exec('SELECT 1 FROM redemptions WHERE code = ? AND uuid = ?', code, me.uuid).toArray().length) {
         throw new HttpError(409, 'You already used this code.');
       }
       if (row.uses_left <= 0) throw new HttpError(410, 'That code has been used up.');
-      if (this.owned(me.uuid).has(item.id)) throw new HttpError(409, `You already have ${item.name}.`);
+      const owned = this.owned(me.uuid);
+      const haveTags = new Set(this.tags(me.uuid));
+      const newItems = items.filter((i) => !owned.has(i.id));
+      const newTags = tags.filter((t) => !haveTags.has(t.id));
+      if (!newItems.length && !newTags.length) {
+        throw new HttpError(409, items.length === 1 && !tags.length ? `You already have ${items[0].name}.` : 'You already have everything in this code.');
+      }
       const now = Date.now();
       this.sql.exec('INSERT INTO redemptions (code, uuid, created) VALUES (?, ?, ?)', code, me.uuid, now);
-      this.sql.exec('INSERT OR IGNORE INTO grants (uuid, item, source, created) VALUES (?, ?, ?, ?)', me.uuid, item.id, `code:${code}`, now);
+      for (const item of newItems) {
+        this.sql.exec('INSERT OR IGNORE INTO grants (uuid, item, source, created) VALUES (?, ?, ?, ?)', me.uuid, item.id, `code:${code}`, now);
+      }
+      for (const t of newTags) this.sql.exec('INSERT OR IGNORE INTO player_tags (uuid, tag, created) VALUES (?, ?, ?)', me.uuid, t.id, now);
       this.sql.exec('UPDATE codes SET uses_left = uses_left - 1 WHERE code = ?', code);
-      return { item: item.id, name: item.name };
+      const names = [...newItems.map((i) => i.name), ...newTags.map((t) => `the ${t.label} name tag`)];
+      const first = newItems[0];
+      // item/name: what older launchers show; items/names: everything the code gave
+      return { item: first ? first.id : null, name: joinNames(names), items: newItems.map((i) => i.id), tags: newTags.map((t) => t.id), names };
     });
   }
 
@@ -1078,21 +1116,46 @@ export class Hub {
     return { codes: this.sql.exec('SELECT code, item, uses_left, uses, note, created FROM codes ORDER BY created DESC LIMIT 300').toArray() };
   }
 
+  /**
+   * Makes codes. A code can give one cosmetic (item), several (items), a whole collection (collection: every
+   * cosmetic in it) and a name tag (tag), all at once. custom: your own code text (e.g. VEXCRAFT), used for one code.
+   */
   makeCodes(b) {
-    const item = ITEMS.get(String(b.item || ''));
-    if (!item) throw new HttpError(400, 'Pick a cosmetic.');
+    let ids = [];
+    if (b.collection) {
+      const col = String(b.collection);
+      ids = [...ITEMS.values()].filter((i) => i.collection === col).map((i) => i.id);
+      if (!ids.length) throw new HttpError(400, 'That collection has no cosmetics.');
+    } else if (Array.isArray(b.items)) {
+      ids = b.items.map(String);
+    } else if (b.item) {
+      ids = [String(b.item)];
+    }
+    for (const id of ids) if (!ITEMS.get(id)) throw new HttpError(400, `There's no cosmetic called ${id}.`);
+    const tag = b.tag ? String(b.tag) : '';
+    if (tag && !TAG_BY_ID.has(tag)) throw new HttpError(400, 'Pick a name tag from the list.');
+    if (!ids.length && !tag) throw new HttpError(400, 'Pick a cosmetic.');
+    const contents = [...new Set(ids), ...(tag ? [`tag:${tag}`] : [])].join(',');
     const uses = Math.min(100000, Math.max(1, Math.floor(Number(b.uses) || 1)));
-    const count = Math.min(100, Math.max(1, Math.floor(Number(b.count) || 1)));
+    let count = Math.min(100, Math.max(1, Math.floor(Number(b.count) || 1)));
     const note = String(b.note || '').slice(0, 80);
+    const custom = String(b.custom || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (b.custom && (custom.length < 6 || custom.length > 32)) throw new HttpError(400, 'Your own code needs 6 to 32 letters or numbers.');
+    if (custom) {
+      if (this.sql.exec('SELECT 1 FROM codes WHERE code = ?', custom).toArray().length) throw new HttpError(409, 'That code already exists.');
+      count = 1;
+    }
     const made = [];
     for (let i = 0; i < count; i++) {
-      const bytes = crypto.getRandomValues(new Uint8Array(8));
-      const raw = Array.from(bytes, (x) => CODE_CHARS[x % CODE_CHARS.length]).join('');
-      const code = `POLAR${raw}`;
-      this.sql.exec('INSERT INTO codes (code, item, uses_left, uses, note, created) VALUES (?, ?, ?, ?, ?, ?)', code, item.id, uses, uses, note, Date.now());
+      let code = custom;
+      if (!code) {
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        code = `POLAR${Array.from(bytes, (x) => CODE_CHARS[x % CODE_CHARS.length]).join('')}`;
+      }
+      this.sql.exec('INSERT INTO codes (code, item, uses_left, uses, note, created) VALUES (?, ?, ?, ?, ?, ?)', code, contents, uses, uses, note, Date.now());
       made.push(code);
     }
-    return { made: made.map((c) => `${c.slice(0, 5)}-${c.slice(5, 9)}-${c.slice(9)}`), ...this.listCodes() };
+    return { made: made.map(prettyCode), ...this.listCodes() };
   }
 
   // ------------------------------------------------------------------ coins

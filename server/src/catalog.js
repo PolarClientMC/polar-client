@@ -5,741 +5,883 @@ export default {
   {
    "id": "cape_aurora",
    "name": "Aurora Cape",
-   "type": "cape"
+   "type": "cape",
+   "collection": "polar"
   },
   {
    "id": "cape_glacier",
    "name": "Glacier",
-   "type": "cape"
+   "type": "cape",
+   "collection": "polar"
   },
   {
    "id": "cape_polar_night",
    "name": "Polar Night",
-   "type": "cape"
+   "type": "cape",
+   "collection": "polar"
   },
   {
    "id": "cape_cozy_cabin",
    "name": "Cozy Cabin",
-   "type": "cape"
+   "type": "cape",
+   "collection": "polar"
   },
   {
    "id": "cape_frostbite",
    "name": "Frostbite",
-   "type": "cape"
+   "type": "cape",
+   "collection": "polar"
   },
   {
    "id": "cape_inferno",
    "name": "Inferno",
-   "type": "cape"
+   "type": "cape",
+   "collection": "inferno"
   },
   {
    "id": "cape_molten",
    "name": "Molten Core",
-   "type": "cape"
+   "type": "cape",
+   "collection": "inferno"
   },
   {
    "id": "cape_ember",
    "name": "Ember",
-   "type": "cape"
+   "type": "cape",
+   "collection": "inferno"
   },
   {
    "id": "cape_galaxy",
    "name": "Galaxy",
-   "type": "cape"
+   "type": "cape",
+   "collection": "cosmic"
   },
   {
    "id": "cape_nebula",
    "name": "Nebula",
-   "type": "cape"
+   "type": "cape",
+   "collection": "cosmic"
   },
   {
    "id": "cape_event_horizon",
    "name": "Event Horizon",
-   "type": "cape"
+   "type": "cape",
+   "collection": "cosmic"
   },
   {
    "id": "cape_ocean",
    "name": "Ocean Depths",
-   "type": "cape"
+   "type": "cape",
+   "collection": "nature"
   },
   {
    "id": "cape_sakura",
    "name": "Sakura",
-   "type": "cape"
+   "type": "cape",
+   "collection": "nature"
   },
   {
    "id": "cape_firefly_forest",
    "name": "Firefly Forest",
-   "type": "cape"
+   "type": "cape",
+   "collection": "nature"
   },
   {
    "id": "cape_golden_hour",
    "name": "Golden Hour",
-   "type": "cape"
+   "type": "cape",
+   "collection": "nature"
   },
   {
    "id": "cape_storm",
    "name": "Stormbringer",
-   "type": "cape"
+   "type": "cape",
+   "collection": "nature"
   },
   {
    "id": "cape_synthwave",
    "name": "Synthwave",
-   "type": "cape"
+   "type": "cape",
+   "collection": "neon"
   },
   {
    "id": "cape_code_rain",
    "name": "Code Rain",
-   "type": "cape"
+   "type": "cape",
+   "collection": "neon"
   },
   {
    "id": "cape_prism",
    "name": "Prism",
-   "type": "cape"
+   "type": "cape",
+   "collection": "neon"
   },
   {
    "id": "cape_regal",
    "name": "Regal",
-   "type": "cape"
+   "type": "cape",
+   "collection": "royal"
   },
   {
    "id": "cape_gilded",
    "name": "Gilded",
-   "type": "cape"
+   "type": "cape",
+   "collection": "royal"
   },
   {
    "id": "cape_arcane",
    "name": "Arcane Circle",
-   "type": "cape"
+   "type": "cape",
+   "collection": "royal"
   },
   {
    "id": "cape_classic_ice",
    "name": "Polar Classic: Ice",
-   "type": "cape"
+   "type": "cape",
+   "collection": "classic"
   },
   {
    "id": "cape_classic_midnight",
    "name": "Polar Classic: Midnight",
-   "type": "cape"
+   "type": "cape",
+   "collection": "classic"
   },
   {
    "id": "cape_classic_crimson",
    "name": "Polar Classic: Crimson",
-   "type": "cape"
+   "type": "cape",
+   "collection": "classic"
   },
   {
    "id": "cape_classic_snow",
    "name": "Polar Classic: Snow",
-   "type": "cape"
+   "type": "cape",
+   "collection": "classic"
   },
   {
    "id": "cape_founder",
    "name": "Founder",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "special"
   },
   {
    "id": "cape_supporter",
    "name": "Supporter",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "special"
   },
   {
    "id": "cape_staff",
    "name": "Polar Staff",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "special"
   },
   {
    "id": "cape_creator",
    "name": "Creator",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "special"
   },
   {
    "id": "cape_revon",
    "name": "Revon's Cape",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "revon"
   },
   {
    "id": "cape_hazesmp",
    "name": "HazeSMP Cape",
    "type": "cape",
-   "special": true
+   "special": true,
+   "collection": "hazesmp"
   },
   {
    "id": "wings_angel",
    "name": "Angel Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_phoenix",
    "name": "Phoenix Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_aurora",
    "name": "Aurora Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_frost",
    "name": "Frost Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_dragon",
    "name": "Dragon Wings",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "nature"
   },
   {
    "id": "wings_galaxy",
    "name": "Galaxy Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_mech",
    "name": "Mech Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_demon",
    "name": "Demon Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_butterfly",
    "name": "Butterfly Wings",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "nature"
   },
   {
    "id": "wings_fairy",
    "name": "Fairy Wings",
-   "type": "wings"
+   "type": "wings",
+   "collection": "nature"
   },
   {
    "id": "wings_seraph_plume",
    "name": "Seraph Plume",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_dawnbreaker",
    "name": "Dawnbreaker",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_raven_shroud",
    "name": "Raven Shroud",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_snowy_owl",
    "name": "Snowy Owl",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_sunhawk",
    "name": "Sunhawk",
-   "type": "wings"
+   "type": "wings",
+   "collection": "celestial"
   },
   {
    "id": "wings_ember_drift",
    "name": "Ember Drift",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_magma_veil",
    "name": "Magma Veil",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_soulfire",
    "name": "Soulfire",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_solar_flare",
    "name": "Solar Flare",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_cinder_crest",
    "name": "Cinder Crest",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_glacier_shard",
    "name": "Glacier Shard",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_blizzard",
    "name": "Blizzard",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_tidecaller",
    "name": "Tidecaller",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_abyssal_fin",
    "name": "Abyssal Fin",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_frostbite",
    "name": "Frostbite",
-   "type": "wings"
+   "type": "wings",
+   "collection": "polar"
   },
   {
    "id": "wings_nebula_veil",
    "name": "Nebula Veil",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_event_horizon",
    "name": "Event Horizon",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_starforged",
    "name": "Starforged",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_comet_tail",
    "name": "Comet Tail",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_supernova",
    "name": "Supernova",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cosmic"
   },
   {
    "id": "wings_voidwalker",
    "name": "Voidwalker",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_bone_reaper",
    "name": "Bone Reaper",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_hellforge",
    "name": "Hellforge",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_tattered_shade",
    "name": "Tattered Shade",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "inferno"
   },
   {
    "id": "wings_cursed_chains",
    "name": "Cursed Chains",
-   "type": "wings"
+   "type": "wings",
+   "collection": "inferno"
   },
   {
    "id": "wings_thruster_rig",
    "name": "Thruster Rig",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_hardlight",
    "name": "Hardlight",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_circuit_glider",
    "name": "Circuit Glider",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_blade_array",
    "name": "Blade Array",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_glitch",
    "name": "Glitch",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_sunset_monarch",
    "name": "Sunset Monarch",
-   "type": "wings"
+   "type": "wings",
+   "collection": "nature"
   },
   {
    "id": "wings_petal_drift",
    "name": "Petal Drift",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "nature"
   },
   {
    "id": "wings_autumn_leaf",
    "name": "Autumn Leaf",
-   "type": "wings"
+   "type": "wings",
+   "collection": "nature"
   },
   {
    "id": "wings_dragonfly",
    "name": "Dragonfly",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "nature"
   },
   {
    "id": "wings_overgrowth",
    "name": "Overgrowth",
-   "type": "wings"
+   "type": "wings",
+   "collection": "nature"
   },
   {
    "id": "wings_stormcaller",
    "name": "Stormcaller",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_prism",
    "name": "Prism",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_aether_ribbon",
    "name": "Aether Ribbon",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_plasma_coil",
    "name": "Plasma Coil",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_wisp",
    "name": "Wisp",
-   "type": "wings"
+   "type": "wings",
+   "collection": "neon"
   },
   {
    "id": "wings_pixel",
    "name": "Pixel Wings",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "cute"
   },
   {
    "id": "wings_candy_swirl",
    "name": "Candy Swirl",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cute"
   },
   {
    "id": "wings_paper_crane",
    "name": "Paper Crane",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "cute"
   },
   {
    "id": "wings_bubble",
    "name": "Bubble",
-   "type": "wings"
+   "type": "wings",
+   "collection": "cute"
   },
   {
    "id": "wings_chibi_bat",
    "name": "Chibi Bat",
    "type": "wings",
-   "tint": true
+   "tint": true,
+   "collection": "cute"
   },
   {
    "id": "wings_archangel",
    "name": "Archangel",
-   "type": "wings"
+   "type": "wings",
+   "collection": "royal"
   },
   {
    "id": "wings_elder_dragon",
    "name": "Elder Dragon",
-   "type": "wings"
+   "type": "wings",
+   "collection": "royal"
   },
   {
    "id": "wings_celestial_clockwork",
    "name": "Celestial Clockwork",
-   "type": "wings"
+   "type": "wings",
+   "collection": "royal"
   },
   {
    "id": "wings_chromatic_seraph",
    "name": "Chromatic Seraph",
-   "type": "wings"
+   "type": "wings",
+   "collection": "royal"
   },
   {
    "id": "wings_polar_guardian",
    "name": "Polar Guardian",
-   "type": "wings"
+   "type": "wings",
+   "collection": "royal"
   },
   {
    "id": "wings_revon",
    "name": "Revon's Wings",
    "type": "wings",
-   "special": true
+   "special": true,
+   "collection": "revon"
   },
   {
    "id": "wings_hazesmp",
    "name": "HazeSMP Wings",
    "type": "wings",
-   "special": true
+   "special": true,
+   "collection": "hazesmp"
   },
   {
    "id": "wings_vexcraft",
    "name": "VexCraft Wings",
    "type": "wings",
-   "special": true
+   "special": true,
+   "collection": "vexcraft"
   },
   {
    "id": "head_halo",
    "name": "Golden Halo",
-   "type": "head"
+   "type": "head",
+   "collection": "celestial"
   },
   {
    "id": "head_fallen_halo",
    "name": "Fallen Halo",
-   "type": "head"
+   "type": "head",
+   "collection": "inferno"
   },
   {
    "id": "head_frost_crown",
    "name": "Frost Crown",
-   "type": "head"
+   "type": "head",
+   "collection": "polar"
   },
   {
    "id": "head_royal_crown",
    "name": "Royal Crown",
-   "type": "head"
+   "type": "head",
+   "collection": "royal"
   },
   {
    "id": "head_flower_crown",
    "name": "Flower Crown",
-   "type": "head"
+   "type": "head",
+   "collection": "nature"
   },
   {
    "id": "head_polar_ears",
    "name": "Polar Bear Ears",
-   "type": "head"
+   "type": "head",
+   "collection": "polar"
   },
   {
    "id": "head_cat_ears",
    "name": "Cat Ears",
    "type": "head",
-   "tint": true
+   "tint": true,
+   "collection": "cute"
   },
   {
    "id": "head_fox_ears",
    "name": "Fox Ears",
-   "type": "head"
+   "type": "head",
+   "collection": "cute"
   },
   {
    "id": "head_bunny_ears",
    "name": "Bunny Ears",
-   "type": "head"
+   "type": "head",
+   "collection": "cute"
   },
   {
    "id": "head_devil_horns",
    "name": "Devil Horns",
-   "type": "head"
+   "type": "head",
+   "collection": "inferno"
   },
   {
    "id": "head_antlers",
    "name": "Reindeer Antlers",
-   "type": "head"
+   "type": "head",
+   "collection": "polar"
   },
   {
    "id": "head_antennae",
    "name": "Cosmic Antennae",
-   "type": "head"
+   "type": "head",
+   "collection": "cosmic"
   },
   {
    "id": "head_top_hat",
    "name": "Top Hat",
    "type": "head",
-   "tint": true
+   "tint": true,
+   "collection": "classic"
   },
   {
    "id": "head_witch_hat",
    "name": "Witch Hat",
-   "type": "head"
+   "type": "head",
+   "collection": "royal"
   },
   {
    "id": "head_beanie",
    "name": "Beanie",
    "type": "head",
-   "tint": true
+   "tint": true,
+   "collection": "classic"
   },
   {
    "id": "head_santa_hat",
    "name": "Santa Hat",
-   "type": "head"
+   "type": "head",
+   "collection": "polar"
   },
   {
    "id": "head_party_hat",
    "name": "Party Hat",
-   "type": "head"
+   "type": "head",
+   "collection": "cute"
   },
   {
    "id": "head_headphones",
    "name": "Headphones",
    "type": "head",
-   "tint": true
+   "tint": true,
+   "collection": "neon"
   },
   {
    "id": "head_snowflake_orbit",
    "name": "Snowflake Orbit",
-   "type": "head"
+   "type": "head",
+   "collection": "polar"
   },
   {
    "id": "head_revon_crown",
    "name": "Revon's Crown",
    "type": "head",
-   "special": true
+   "special": true,
+   "collection": "revon"
   },
   {
    "id": "head_hazesmp_crown",
    "name": "HazeSMP Tide Crown",
    "type": "head",
-   "special": true
+   "special": true,
+   "collection": "hazesmp"
   },
   {
    "id": "head_vexcraft_crown",
    "name": "VexCraft Crown",
    "type": "head",
-   "special": true
+   "special": true,
+   "collection": "vexcraft"
   },
   {
    "id": "back_frost_sword",
    "name": "Frostbrand",
-   "type": "back"
+   "type": "back",
+   "collection": "polar"
   },
   {
    "id": "back_katana",
    "name": "Katana",
-   "type": "back"
+   "type": "back",
+   "collection": "classic"
   },
   {
    "id": "back_backpack",
    "name": "Adventure Pack",
    "type": "back",
-   "tint": true
+   "tint": true,
+   "collection": "classic"
   },
   {
    "id": "back_quiver",
    "name": "Quiver",
-   "type": "back"
+   "type": "back",
+   "collection": "nature"
   },
   {
    "id": "back_guitar",
    "name": "Acoustic Guitar",
-   "type": "back"
+   "type": "back",
+   "collection": "classic"
   },
   {
    "id": "back_rocket_pack",
    "name": "Rocket Pack",
-   "type": "back"
+   "type": "back",
+   "collection": "neon"
   },
   {
    "id": "back_polar_pal",
    "name": "Polar Pal",
-   "type": "back"
+   "type": "back",
+   "collection": "polar"
   },
   {
    "id": "back_snowboard",
    "name": "Snowboard",
-   "type": "back"
+   "type": "back",
+   "collection": "polar"
   },
   {
    "id": "aura_snowfall",
    "name": "Snowfall",
-   "type": "aura"
+   "type": "aura",
+   "collection": "polar"
   },
   {
    "id": "aura_aurora",
    "name": "Aurora Sparkle",
-   "type": "aura"
+   "type": "aura",
+   "collection": "polar"
   },
   {
    "id": "aura_flames",
    "name": "Flame Ring",
-   "type": "aura"
+   "type": "aura",
+   "collection": "inferno"
   },
   {
    "id": "aura_embers",
    "name": "Embers",
-   "type": "aura"
+   "type": "aura",
+   "collection": "inferno"
   },
   {
    "id": "aura_hearts",
    "name": "Lovestruck",
-   "type": "aura"
+   "type": "aura",
+   "collection": "cute"
   },
   {
    "id": "aura_stars",
    "name": "Starfall",
-   "type": "aura"
+   "type": "aura",
+   "collection": "celestial"
   },
   {
    "id": "aura_notes",
    "name": "Melody",
-   "type": "aura"
+   "type": "aura",
+   "collection": "neon"
   },
   {
    "id": "aura_petals",
    "name": "Petal Breeze",
-   "type": "aura"
+   "type": "aura",
+   "collection": "nature"
   },
   {
    "id": "aura_leaves",
    "name": "Autumn Leaves",
-   "type": "aura"
+   "type": "aura",
+   "collection": "nature"
   },
   {
    "id": "aura_bubbles",
    "name": "Bubbles",
-   "type": "aura"
+   "type": "aura",
+   "collection": "nature"
   },
   {
    "id": "aura_void",
    "name": "Void Rift",
-   "type": "aura"
+   "type": "aura",
+   "collection": "cosmic"
   },
   {
    "id": "aura_sparks",
    "name": "Static Charge",
-   "type": "aura"
+   "type": "aura",
+   "collection": "neon"
   },
   {
    "id": "aura_fireflies",
    "name": "Fireflies",
-   "type": "aura"
+   "type": "aura",
+   "collection": "nature"
   },
   {
    "id": "aura_revon_trail",
    "name": "Revon's Trail",
    "type": "aura",
-   "special": true
+   "special": true,
+   "collection": "revon"
   },
   {
    "id": "aura_hazesmp_trail",
    "name": "HazeSMP Trail",
    "type": "aura",
-   "special": true
+   "special": true,
+   "collection": "hazesmp"
   },
   {
    "id": "aura_vexcraft_trail",
    "name": "VexCraft Trail",
    "type": "aura",
-   "special": true
+   "special": true,
+   "collection": "vexcraft"
   },
   {
    "id": "aura_vexcraft_aura",
    "name": "VexCraft Lifesteal Aura",
    "type": "aura",
-   "special": true
+   "special": true,
+   "collection": "vexcraft"
   }
  ]
 };

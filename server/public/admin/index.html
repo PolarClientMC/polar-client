@@ -148,9 +148,11 @@
 
     <section>
       <h2>Codes</h2>
-      <p class="muted">Codes hand out a cosmetic (usually a special one) to whoever redeems them in the launcher.</p>
+      <p class="muted">Codes hand out cosmetics (usually special ones) to whoever redeems them in the launcher. One code can give a single cosmetic or a whole collection, plus a name tag. For one code everybody can use (e.g. VEXCRAFT), type your own code and set how many uses it has.</p>
       <form id="codeForm" class="row">
-        <label style="flex:2">Cosmetic<select id="codeItem" required></select></label>
+        <label style="flex:2">Gives<select id="codeItem"></select></label>
+        <label>And a name tag<select id="codeTag"><option value="">No name tag</option></select></label>
+        <label>Your own code (optional)<input id="codeCustom" maxlength="32" placeholder="e.g. VEXCRAFT" style="width:150px;text-transform:uppercase"></label>
         <label>Uses per code<input id="codeUses" type="number" min="1" max="100000" value="1" style="width:110px"></label>
         <label>How many codes<input id="codeCount" type="number" min="1" max="100" value="1" style="width:110px"></label>
         <label style="flex:1">Note (optional)<input id="codeNote" maxlength="80" placeholder="e.g. giveaway on Discord"></label>
@@ -205,6 +207,19 @@ function itemName(id) {
   return it ? it.name : id;
 }
 
+/** What a code gives, in words: one cosmetic, a list, and a name tag (stored as ids separated by commas). */
+function codeName(stored) {
+  const parts = String(stored || '').split(',').filter(Boolean);
+  const items = parts.filter((p) => !p.startsWith('tag:'));
+  const tags = parts.filter((p) => p.startsWith('tag:')).map((p) => p.slice(4).toUpperCase());
+  const cols = (catalog.collections || []).filter((c) => {
+    const all = catalog.items.filter((i) => i.collection === c.id).map((i) => i.id);
+    return all.length > 1 && all.length === items.length && all.every((id) => items.includes(id));
+  });
+  const what = cols.length ? `All ${cols[0].name} cosmetics (${items.length})` : items.map(itemName).join(', ');
+  return [what, ...tags.map((t) => `${t} tag`)].filter(Boolean).join(' + ');
+}
+
 function when(ms) {
   if (!ms) return 'never';
   const d = (Date.now() - ms) / 1000;
@@ -220,6 +235,14 @@ function itemOptions(select) {
   const free = catalog.items.filter((i) => !i.special);
   const group = (label, items) => h('optgroup', { label }, items.map((i) => h('option', { value: i.id }, `${i.name} (${i.type})`)));
   select.append(group('Code-only / special', special), group('Buyable / free', free));
+  if (select.id === 'codeItem') {
+    // whole collections first, so one code can unlock a partner's full set
+    const cols = (catalog.collections || []).filter((c) => catalog.items.some((i) => i.collection === c.id));
+    select.prepend(h('optgroup', { label: 'A whole collection' },
+      cols.map((c) => h('option', { value: `collection:${c.id}` }, `All ${c.name} cosmetics (${catalog.items.filter((i) => i.collection === c.id).length})`))));
+    select.prepend(h('option', { value: '' }, 'Only the name tag'));
+    select.value = cols.some((c) => c.id === 'vexcraft') ? 'collection:vexcraft' : (cols[0] ? `collection:${cols[0].id}` : '');
+  }
 }
 
 async function loadStats() {
@@ -388,10 +411,10 @@ async function act(path, body, okText) {
 
 function renderCodes(list) {
   const rows = list.codes.map((c) => {
-    const pretty = `${c.code.slice(0, 5)}-${c.code.slice(5, 9)}-${c.code.slice(9)}`;
+    const pretty = /^POLAR[A-Z2-9]{8}$/.test(c.code) ? `${c.code.slice(0, 5)}-${c.code.slice(5, 9)}-${c.code.slice(9)}` : c.code;
     return h('tr', {},
       h('td', {}, h('code', {}, pretty)),
-      h('td', {}, itemName(c.item)),
+      h('td', {}, codeName(c.item)),
       h('td', {}, `${c.uses_left} / ${c.uses}`),
       h('td', { class: 'muted' }, c.note || ''),
       h('td', { class: 'muted' }, when(c.created)),
@@ -403,7 +426,7 @@ function renderCodes(list) {
         } }, 'Delete')));
   });
   $('codes').replaceChildren(
-    h('thead', {}, h('tr', {}, ['Code', 'Cosmetic', 'Uses left', 'Note', 'Made', ''].map((t) => h('th', {}, t)))),
+    h('thead', {}, h('tr', {}, ['Code', 'Gives', 'Uses left', 'Note', 'Made', ''].map((t) => h('th', {}, t)))),
     h('tbody', {}, rows.length ? rows : h('tr', {}, h('td', { colspan: 6, class: 'muted' }, 'No codes yet.'))));
 }
 
@@ -423,6 +446,10 @@ async function start() {
   await loadStats();
   try { catalog = await (await fetch('/cosmetics/catalog.json')).json(); } catch { catalog = { items: [] }; }
   itemOptions($('codeItem'));
+  try {
+    const { tags } = await api('GET', 'tags');
+    $('codeTag').replaceChildren(h('option', { value: '' }, 'No name tag'), ...tags.map((t) => h('option', { value: t.id }, t.label)));
+  } catch { /* the tag list is optional */ }
   renderCodes(await api('GET', 'codes'));
   await loadPartners();
   await loadCosmetics();
@@ -458,10 +485,16 @@ $('findForm').addEventListener('submit', async (e) => {
 $('codeForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    const r = await api('POST', 'codes', { item: $('codeItem').value, uses: Number($('codeUses').value), count: Number($('codeCount').value), note: $('codeNote').value });
+    const pick = $('codeItem').value;
+    const body = { uses: Number($('codeUses').value), count: Number($('codeCount').value), note: $('codeNote').value,
+      tag: $('codeTag').value || undefined, custom: $('codeCustom').value.trim() || undefined };
+    if (pick.startsWith('collection:')) body.collection = pick.slice('collection:'.length);
+    else if (pick) body.item = pick;
+    const r = await api('POST', 'codes', body);
     $('made').replaceChildren(...r.made.map((c) => h('div', {}, h('span', { class: 'code' }, c), h('button', { class: 'ghost', type: 'button', onclick: () => copy(c) }, 'Copy'))));
     renderCodes(r);
-    say('codeMsg', `Made ${r.made.length} code${r.made.length === 1 ? '' : 's'} for ${itemName($('codeItem').value)}.`, true);
+    $('codeCustom').value = '';
+    say('codeMsg', `Made ${r.made.length} code${r.made.length === 1 ? '' : 's'}: ${codeName(r.codes[0] ? r.codes[0].item : '')}.`, true);
     loadStats();
   } catch (err) {
     say('codeMsg', err.message, false);

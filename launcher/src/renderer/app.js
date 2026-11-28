@@ -2412,8 +2412,9 @@ $('wrRedeem').addEventListener('submit', async (e) => {
     $('wrCode').value = '';
     wr.me = await polar.online.me();
     const it = itemById(r.item);
-    toast(`You got ${r.name}! It's in your wardrobe now.`, 'ok', 7000);
-    notify('Cosmetic unlocked', r.name, 'ok');
+    const many = (r.names || []).length > 1;
+    toast(`You got ${r.name}! ${many ? "They're" : "It's"} in your wardrobe now.`, 'ok', 8000);
+    notify(many ? 'Cosmetics unlocked' : 'Cosmetic unlocked', r.name, 'ok');
     if (it) {
       wr.slot = it.type;
       wr.draft.slots[it.type] = it.tint ? { id: it.id, color: it.defaultColor } : { id: it.id };

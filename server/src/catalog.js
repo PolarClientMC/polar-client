@@ -201,6 +201,13 @@ export default {
    "collection": "hazesmp"
   },
   {
+   "id": "cape_vexcraft",
+   "name": "VexCraft Cape",
+   "type": "cape",
+   "special": true,
+   "collection": "vexcraft"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "type": "wings",

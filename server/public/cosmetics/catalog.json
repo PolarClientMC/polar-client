@@ -415,6 +415,19 @@
    "textureHD": "textures/cape_hazesmp_hd.png"
   },
   {
+   "id": "cape_vexcraft",
+   "name": "VexCraft Cape",
+   "description": "VexCraft's partner cape: a crystal V floating in glowing neon, with echoes rippling out of it, light running round the frame and sparkles twinkling above and below.",
+   "collection": "vexcraft",
+   "rarity": "mythic",
+   "type": "cape",
+   "special": true,
+   "texture": "textures/cape_vexcraft.png",
+   "frames": 24,
+   "frameTime": 90,
+   "textureHD": "textures/cape_vexcraft_hd.png"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "description": "Clean white feathers with soft golden edges.",

@@ -28,17 +28,23 @@ function prettyCode(c) {
   return /^POLAR[A-Z2-9]{8}$/.test(c) ? `${c.slice(0, 5)}-${c.slice(5, 9)}-${c.slice(9)}` : c;
 }
 
-/** What a code gives: its `item` column is one id, or several separated by commas, with name tags as tag:<id>. */
+/**
+ * What a code gives: its `item` column is one id, or several separated by commas, with name tags as tag:<id> and
+ * whole collections as collection:<id> (everything in it now, including cosmetics added later).
+ */
 function codeContents(stored) {
   const items = [];
   const tags = [];
   for (const part of String(stored || '').split(',')) {
-    if (part.startsWith('tag:')) {
+    if (part.startsWith('collection:')) {
+      const col = part.slice('collection:'.length);
+      for (const it of ITEMS.values()) if (it.collection === col && !items.includes(it)) items.push(it);
+    } else if (part.startsWith('tag:')) {
       const t = TAG_BY_ID.get(part.slice(4));
       if (t) tags.push(t);
     } else {
       const it = ITEMS.get(part);
-      if (it) items.push(it);
+      if (it && !items.includes(it)) items.push(it);
     }
   }
   return { items, tags };
@@ -565,24 +571,24 @@ export class Hub {
       if (!row) throw new HttpError(404, "That code doesn't exist.");
       const { items, tags } = codeContents(row.item);
       if (!items.length && !tags.length) throw new HttpError(410, 'That cosmetic is no longer available.');
-      if (this.sql.exec('SELECT 1 FROM redemptions WHERE code = ? AND uuid = ?', code, me.uuid).toArray().length) {
-        throw new HttpError(409, 'You already used this code.');
-      }
-      if (row.uses_left <= 0) throw new HttpError(410, 'That code has been used up.');
+      // used it before: they can come back for anything added to the code since (it doesn't use up another use)
+      const usedBefore = this.sql.exec('SELECT 1 FROM redemptions WHERE code = ? AND uuid = ?', code, me.uuid).toArray().length > 0;
+      if (!usedBefore && row.uses_left <= 0) throw new HttpError(410, 'That code has been used up.');
       const owned = this.owned(me.uuid);
       const haveTags = new Set(this.tags(me.uuid));
       const newItems = items.filter((i) => !owned.has(i.id));
       const newTags = tags.filter((t) => !haveTags.has(t.id));
       if (!newItems.length && !newTags.length) {
+        if (usedBefore) throw new HttpError(409, 'You already used this code.');
         throw new HttpError(409, items.length === 1 && !tags.length ? `You already have ${items[0].name}.` : 'You already have everything in this code.');
       }
       const now = Date.now();
-      this.sql.exec('INSERT INTO redemptions (code, uuid, created) VALUES (?, ?, ?)', code, me.uuid, now);
+      if (!usedBefore) this.sql.exec('INSERT INTO redemptions (code, uuid, created) VALUES (?, ?, ?)', code, me.uuid, now);
       for (const item of newItems) {
         this.sql.exec('INSERT OR IGNORE INTO grants (uuid, item, source, created) VALUES (?, ?, ?, ?)', me.uuid, item.id, `code:${code}`, now);
       }
       for (const t of newTags) this.sql.exec('INSERT OR IGNORE INTO player_tags (uuid, tag, created) VALUES (?, ?, ?)', me.uuid, t.id, now);
-      this.sql.exec('UPDATE codes SET uses_left = uses_left - 1 WHERE code = ?', code);
+      if (!usedBefore) this.sql.exec('UPDATE codes SET uses_left = uses_left - 1 WHERE code = ?', code);
       const names = [...newItems.map((i) => i.name), ...newTags.map((t) => `the ${t.label} name tag`)];
       const first = newItems[0];
       // item/name: what older launchers show; items/names: everything the code gave
@@ -1002,6 +1008,7 @@ export class Hub {
     if (p === 'ban' && method === 'POST') return json(await this.adminBan(await body(request)));
     if (p === 'codes' && method === 'GET') return json(this.listCodes());
     if (p === 'codes' && method === 'POST') return json(this.makeCodes(await body(request)));
+    if (p === 'codes/collection' && method === 'POST') return json(this.codeToCollection(await body(request)));
     if (p === 'codes' && method === 'DELETE') {
       this.sql.exec('DELETE FROM codes WHERE code = ?', String(url.searchParams.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
       return json(this.listCodes());
@@ -1124,14 +1131,14 @@ export class Hub {
     let ids = [];
     if (b.collection) {
       const col = String(b.collection);
-      ids = [...ITEMS.values()].filter((i) => i.collection === col).map((i) => i.id);
-      if (!ids.length) throw new HttpError(400, 'That collection has no cosmetics.');
+      if (![...ITEMS.values()].some((i) => i.collection === col)) throw new HttpError(400, 'That collection has no cosmetics.');
+      ids = [`collection:${col}`];   // the whole collection, so cosmetics added to it later come with the code too
     } else if (Array.isArray(b.items)) {
       ids = b.items.map(String);
     } else if (b.item) {
       ids = [String(b.item)];
     }
-    for (const id of ids) if (!ITEMS.get(id)) throw new HttpError(400, `There's no cosmetic called ${id}.`);
+    for (const id of ids) if (!id.startsWith('collection:') && !ITEMS.get(id)) throw new HttpError(400, `There's no cosmetic called ${id}.`);
     const tag = b.tag ? String(b.tag) : '';
     if (tag && !TAG_BY_ID.has(tag)) throw new HttpError(400, 'Pick a name tag from the list.');
     if (!ids.length && !tag) throw new HttpError(400, 'Pick a cosmetic.');
@@ -1156,6 +1163,22 @@ export class Hub {
       made.push(code);
     }
     return { made: made.map(prettyCode), ...this.listCodes() };
+  }
+
+  /**
+   * Makes a code that lists cosmetics of one collection give that whole collection instead, now and later (for
+   * codes made before collection codes kept up with new cosmetics). Its name tags stay.
+   */
+  codeToCollection(b) {
+    const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const row = this.sql.exec('SELECT item FROM codes WHERE code = ?', code).toArray()[0];
+    if (!row) throw new HttpError(404, "That code doesn't exist.");
+    const parts = String(row.item).split(',');
+    const tags = parts.filter((x) => x.startsWith('tag:'));
+    const cols = new Set(parts.filter((x) => !x.startsWith('tag:')).map((x) => (x.startsWith('collection:') ? x.slice(11) : (ITEMS.get(x) || {}).collection)));
+    if (cols.size !== 1 || [...cols][0] == null) throw new HttpError(400, "That code's cosmetics aren't all from one collection.");
+    this.sql.exec('UPDATE codes SET item = ? WHERE code = ?', [`collection:${[...cols][0]}`, ...tags].join(','), code);
+    return this.listCodes();
   }
 
   // ------------------------------------------------------------------ coins

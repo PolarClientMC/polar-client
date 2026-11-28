@@ -207,17 +207,29 @@ function itemName(id) {
   return it ? it.name : id;
 }
 
-/** What a code gives, in words: one cosmetic, a list, and a name tag (stored as ids separated by commas). */
+/** What a code gives, in words: one cosmetic, a list, a whole collection, and a name tag. */
 function codeName(stored) {
   const parts = String(stored || '').split(',').filter(Boolean);
-  const items = parts.filter((p) => !p.startsWith('tag:'));
-  const tags = parts.filter((p) => p.startsWith('tag:')).map((p) => p.slice(4).toUpperCase());
-  const cols = (catalog.collections || []).filter((c) => {
-    const all = catalog.items.filter((i) => i.collection === c.id).map((i) => i.id);
-    return all.length > 1 && all.length === items.length && all.every((id) => items.includes(id));
-  });
-  const what = cols.length ? `All ${cols[0].name} cosmetics (${items.length})` : items.map(itemName).join(', ');
-  return [what, ...tags.map((t) => `${t} tag`)].filter(Boolean).join(' + ');
+  const out = [];
+  const items = [];
+  for (const p of parts) {
+    if (p.startsWith('collection:')) {
+      const c = (catalog.collections || []).find((x) => x.id === p.slice(11));
+      const n = catalog.items.filter((i) => i.collection === p.slice(11)).length;
+      out.push(`All ${c ? c.name : p.slice(11)} cosmetics (${n}, and any added later)`);
+    } else if (!p.startsWith('tag:')) items.push(p);
+  }
+  if (items.length) out.push(items.map(itemName).join(', '));
+  for (const p of parts) if (p.startsWith('tag:')) out.push(`${p.slice(4).toUpperCase()} tag`);
+  return out.join(' + ');
+}
+
+/** The collection an older code's cosmetics all come from (so it can be made to give the whole collection), or null. */
+function codeCollection(stored) {
+  const items = String(stored || '').split(',').filter((p) => p && !p.startsWith('tag:'));
+  if (!items.length || items.some((p) => p.startsWith('collection:'))) return null;
+  const cols = new Set(items.map((id) => (catalog.items.find((i) => i.id === id) || {}).collection));
+  return cols.size === 1 ? [...cols][0] || null : null;
 }
 
 function when(ms) {
@@ -420,6 +432,10 @@ function renderCodes(list) {
       h('td', { class: 'muted' }, when(c.created)),
       h('td', { style: 'text-align:right;white-space:nowrap' },
         h('button', { class: 'ghost', type: 'button', onclick: () => copy(pretty) }, 'Copy'), ' ',
+        codeCollection(c.item) ? h('button', { class: 'ghost', type: 'button', title: 'Players who already used it can redeem it again to get what was added.',
+          onclick: async () => {
+            try { renderCodes(await api('POST', 'codes/collection', { code: c.code })); say('codeMsg', `${pretty} now gives the whole collection, including new cosmetics.`, true); } catch (e) { say('codeMsg', e.message, false); }
+          } }, 'Give whole collection') : '', ' ',
         h('button', { class: 'ghost', type: 'button', onclick: async () => {
           if (!confirm(`Delete code ${pretty}? Nobody can redeem it after this.`)) return;
           try { renderCodes(await api('DELETE', `codes?code=${encodeURIComponent(c.code)}`)); loadStats(); } catch (e) { say('codeMsg', e.message, false); }

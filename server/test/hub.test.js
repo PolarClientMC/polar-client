@@ -267,6 +267,21 @@ test('admin: password, special cosmetics, codes, blocking', async () => {
   r = await call('POST', '/v1/redeem', { token: alice, body: { code: 'VEXCRAFT' } });
   assert.deepEqual(r.data.items, ['head_vex']);
   assert.equal((await call('POST', '/v1/admin/codes', { admin, body: { collection: 'nope' } })).status, 400);
+  // a cosmetic added to the collection later comes with the code: Bob, who used it already, can come back for it
+  useCatalog({ ...CATALOG, items: [...CATALOG.items, { id: 'cape_vex', name: 'Vex Cape', type: 'cape', special: true, collection: 'vex' }] });
+  const before = (await call('GET', '/v1/admin/codes', { admin })).data.codes.find((c) => c.code === 'VEXCRAFT').uses_left;
+  r = await call('POST', '/v1/redeem', { token: bob, body: { code: 'VEXCRAFT' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.items, ['cape_vex']);
+  assert.equal((await call('GET', '/v1/admin/codes', { admin })).data.codes.find((c) => c.code === 'VEXCRAFT').uses_left, before, 'no extra use');
+  assert.equal((await call('POST', '/v1/redeem', { token: bob, body: { code: 'VEXCRAFT' } })).status, 409);
+  // an older code that lists the cosmetics one by one can be made to give the whole collection
+  const old = await call('POST', '/v1/admin/codes', { admin, body: { items: ['wings_vex', 'head_vex'], custom: 'OLDVEX', uses: 5 } });
+  assert.equal(old.status, 200);
+  let list = (await call('POST', '/v1/admin/codes/collection', { admin, body: { code: 'oldvex' } })).data.codes;
+  assert.equal(list.find((c) => c.code === 'OLDVEX').item, 'collection:vex');
+  assert.equal((await call('POST', '/v1/admin/codes/collection', { admin, body: { code: c1 } })).status, 400, 'its cosmetic has no collection');
+  useCatalog(CATALOG);
   // blocking closes the live connection and refuses the token
   await goOnline(hub, bob);
   p = await call('POST', '/v1/admin/ban', { admin, body: { player: 'Bob_2', banned: true } });
@@ -274,7 +289,7 @@ test('admin: password, special cosmetics, codes, blocking', async () => {
   assert.equal(p.data.online, false);
   assert.equal((await call('GET', '/v1/me', { token: bob })).status, 403);
   stats = (await call('GET', '/v1/admin/stats', { admin })).data;
-  assert.equal(stats.grants, 6, '2 from codes before, then the Vex set: 2 for Bob, 1 given and 1 redeemed for Alice');
+  assert.equal(stats.grants, 7, '2 from codes before, then the Vex set: 2 for Bob, 1 given and 1 redeemed for Alice, then the new cape for Bob');
 });
 
 test('friends: requests, accepting, who is online and where, invites, removing', async () => {

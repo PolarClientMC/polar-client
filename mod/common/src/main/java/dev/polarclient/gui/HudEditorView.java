@@ -720,8 +720,9 @@ public class HudEditorView extends View {
 		if (sel.size() > 1) outline(g, sx(all[0]) - 3, sy(all[1]) - 3, (all[2] - all[0]) * fk + 6, (all[3] - all[1]) * fk + 6, 0x595AD8FF);
 		float[] hd = handle();
 		if (hd != null) {
-			Ui.rect(g, sx(hd[0]) - 2.4f, sy(hd[1]) - 2.4f, 4.8f, 4.8f, 1, ACC);
-			Ui.rect(g, sx(hd[0]) - 1.6f, sy(hd[1]) - 1.6f, 3.2f, 3.2f, 0.6f, 0xFFFFFFFF);
+			float k = dev.polarclient.util.Touch.on() ? 2.2f : 1; // a finger needs a bigger handle
+			Ui.rect(g, sx(hd[0]) - 2.4f * k, sy(hd[1]) - 2.4f * k, 4.8f * k, 4.8f * k, 1 * k, ACC);
+			Ui.rect(g, sx(hd[0]) - 1.6f * k, sy(hd[1]) - 1.6f * k, 3.2f * k, 3.2f * k, 0.6f * k, 0xFFFFFFFF);
 		}
 		// name and position readout
 		String name = label(sel);
@@ -1318,7 +1319,8 @@ public class HudEditorView extends View {
 		if (button != LEFT) return false;
 		// the corner handle
 		float[] hd = handle();
-		if (hd != null && Math.abs(smx - hd[0]) < 4.5f / fk && Math.abs(smy - hd[1]) < 4.5f / fk) {
+		float reach = (dev.polarclient.util.Touch.on() ? 11f : 4.5f) / fk; // fingers land less precisely
+		if (hd != null && Math.abs(smx - hd[0]) < reach && Math.abs(smy - hd[1]) < reach) {
 			scaling = sel.get(0);
 			scaleStart = scaling.scale.get();
 			scaleW0 = scaling.lastWidth();

@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Draws Polar cosmetics (quads made by {@link dev.polarclient.cosmetics.Cosmetics}) and the Polar badge. */
 public final class CosmeticsRender {
 	private static final ResourceLocation BADGE_FONT = new ResourceLocation("polarclient", "badge");
+	private static final ResourceLocation TAGS_FONT = new ResourceLocation("polarclient", "tags");
 	private static final int FULL_BRIGHT = 0xF000F0;
 
 	private CosmeticsRender() {
@@ -53,5 +54,21 @@ public final class CosmeticsRender {
 	public static Component badged(Component name) {
 		MutableComponent badge = new TextComponent("").withStyle(s -> s.withFont(BADGE_FONT).withColor(ChatFormatting.WHITE).withBold(false).withItalic(false));
 		return new TextComponent("").append(badge).append(" ").append(name);
+	}
+
+	/** The player's picked Polar name tag after their name, drawn from the polarclient:tags font (animated). */
+	public static Component tagged(Component name, java.util.UUID uuid) {
+		java.util.List<String> tags = dev.polarclient.cosmetics.Cosmetics.tags(uuid);
+		if (tags.isEmpty()) return name;
+		MutableComponent out = name.copy();
+		long now = System.currentTimeMillis();
+		for (String id : tags) {
+			dev.polarclient.cosmetics.PolarTags.Def def = dev.polarclient.cosmetics.PolarTags.get(id);
+			if (def == null) continue;
+			String glyph = def.frame(now, uuid.hashCode());
+			out.append(new TextComponent(" ").withStyle(s -> s.withBold(false)))
+				.append(new TextComponent(glyph).withStyle(s -> s.withFont(TAGS_FONT).withColor(ChatFormatting.WHITE).withBold(false).withItalic(false)));
+		}
+		return out;
 	}
 }

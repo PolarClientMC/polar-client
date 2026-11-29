@@ -30,6 +30,11 @@ public abstract class PlayerTabOverlayMixin {
 
 	@Inject(method = "getNameForDisplay", at = @At("RETURN"), cancellable = true)
 	private void polar$badge(PlayerInfo info, CallbackInfoReturnable<Component> cir) {
-		if (cir.getReturnValue() != null && Cosmetics.badge(info.getProfile().getId())) cir.setReturnValue(CosmeticsRender.badged(cir.getReturnValue()));
+		Component name = cir.getReturnValue();
+		if (name == null || info.getProfile() == null || info.getProfile().getId() == null) return;
+		java.util.UUID id = info.getProfile().getId();
+		if (Cosmetics.badge(id)) name = CosmeticsRender.badged(name);
+		name = CosmeticsRender.tagged(name, id);
+		if (name != cir.getReturnValue()) cir.setReturnValue(name);
 	}
 }

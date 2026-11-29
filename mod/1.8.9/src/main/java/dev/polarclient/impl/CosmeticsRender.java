@@ -20,6 +20,19 @@ public final class CosmeticsRender {
 	private CosmeticsRender() {
 	}
 
+	/** The player's picked Polar name tags as coloured text to put after their name ("" for none). */
+	public static String tags(java.util.UUID uuid) {
+		java.util.List<String> tags = dev.polarclient.cosmetics.Cosmetics.tags(uuid);
+		if (tags.isEmpty()) return "";
+		StringBuilder out = new StringBuilder();
+		long now = System.currentTimeMillis();
+		for (String id : tags) {
+			dev.polarclient.cosmetics.PolarTags.Def def = dev.polarclient.cosmetics.PolarTags.get(id);
+			if (def != null) out.append(' ').append(def.legacyText(now, uuid.hashCode()));
+		}
+		return out.toString();
+	}
+
 	/**
 	 * Draws the batches with the current matrix. light: the entity's lightmap coordinates (Entity#getLightmapCoordinates),
 	 * restored afterwards; particles: true for aura sprites (no shading).

@@ -28,6 +28,10 @@ public abstract class PlayerListHudMixin {
 
 	@Inject(method = "getPlayerName", at = @At("RETURN"), cancellable = true)
 	private void polar$badge(PlayerListEntry entry, CallbackInfoReturnable<String> cir) {
-		if (cir.getReturnValue() != null && entry.getProfile() != null && Cosmetics.badge(entry.getProfile().getId())) cir.setReturnValue(CosmeticsRender.BADGE + cir.getReturnValue());
+		String name = cir.getReturnValue();
+		if (name == null || entry.getProfile() == null || entry.getProfile().getId() == null) return;
+		java.util.UUID id = entry.getProfile().getId();
+		String out = (Cosmetics.badge(id) ? CosmeticsRender.BADGE : "") + name + CosmeticsRender.tags(id);
+		if (!out.equals(name)) cir.setReturnValue(out);
 	}
 }

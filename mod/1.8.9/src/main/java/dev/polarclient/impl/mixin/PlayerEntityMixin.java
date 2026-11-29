@@ -18,9 +18,13 @@ public abstract class PlayerEntityMixin {
 	private void polar$badge(CallbackInfoReturnable<Text> cir) {
 		Object self = this;
 		if (!(self instanceof AbstractClientPlayerEntity) || cir.getReturnValue() == null) return;
-		if (!Cosmetics.badge(((AbstractClientPlayerEntity) self).getUuid())) return;
-		Text name = new LiteralText(CosmeticsRender.BADGE);
+		java.util.UUID id = ((AbstractClientPlayerEntity) self).getUuid();
+		boolean badge = Cosmetics.badge(id);
+		String tags = CosmeticsRender.tags(id);
+		if (!badge && tags.isEmpty()) return;
+		Text name = new LiteralText(badge ? CosmeticsRender.BADGE : "");
 		name.append(cir.getReturnValue());
+		if (!tags.isEmpty()) name.append(new LiteralText(tags));
 		cir.setReturnValue(name);
 	}
 }

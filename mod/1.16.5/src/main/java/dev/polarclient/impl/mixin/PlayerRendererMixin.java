@@ -25,6 +25,7 @@ public abstract class PlayerRendererMixin {
 	@ModifyVariable(method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), argsOnly = true)
 	private Component polar$badge(Component name, AbstractClientPlayer player) {
 		if (name == null) return null;
-		return HealthTags.withHealth(Cosmetics.badge(player.getUUID()) ? CosmeticsRender.badged(name) : name, player);
+		Component out = Cosmetics.badge(player.getUUID()) ? CosmeticsRender.badged(name) : name;
+		return HealthTags.withHealth(CosmeticsRender.tagged(out, player.getUUID()), player);
 	}
 }

@@ -87,6 +87,8 @@ public final class Cosmetics {
 		volatile boolean ready;
 		int[] pixels;
 		Object texture;
+		/** 8x8 face with the hat layer on top, for heads in Polar's menus. */
+		Object head;
 	}
 
 	/** Per-player drawing state: animation clocks and aura particles (render thread only). */
@@ -157,6 +159,17 @@ public final class Cosmetics {
 			nextEvents = now + EVENTS_EVERY;
 			eventsBusy = true;
 			IO.execute(Cosmetics::pollEvents);
+		}
+		if (on() && !p.inWorld() && p.userId() != null && now >= nextLookup && !lookupBusy) {
+			// your own look outside a world too, so Polar's menus (title screen card, friends) show your Polar skin
+			final String me = p.userId().toString();
+			Long at = ASKED.get(me);
+			if (at == null || now - at > LOOK_TTL) {
+				ASKED.put(me, now);
+				nextLookup = now + LOOKUP_EVERY;
+				lookupBusy = true;
+				IO.execute(() -> lookup(Collections.singletonList(me)));
+			}
 		}
 		if (!on() || !p.inWorld()) return;
 		if (now >= nextLookup && !lookupBusy) {
@@ -605,6 +618,50 @@ public final class Cosmetics {
 			failed(e);
 			return null;
 		}
+	}
+
+	/**
+	 * An 8x8 texture of the player's Polar face (hat layer on top) for heads in Polar's menus, or null. Only for
+	 * offline profiles: Microsoft accounts show their real skin there.
+	 */
+	public static Object headTexture(UUID uuid) {
+		try {
+			return headTexture0(uuid);
+		} catch (RuntimeException e) {
+			failed(e);
+			return null;
+		}
+	}
+
+	private static Object headTexture0(UUID uuid) {
+		PolarCosmeticsModule m = module();
+		if (uuid == null || !signedIn || m == null || !m.isEnabled()) return null;
+		Look l = LOOKS.get(uuid.toString());
+		if (l == null || l.skin == null || !l.skinReplace) return null;
+		Skin sk = SKINS.get(l.skin);
+		if (sk == null || !sk.ready || sk.pixels == null || sk.pixels.length < 64 * 16) return null;
+		if (sk.head == null) {
+			Platform p = Platform.get();
+			if (p == null) return null;
+			int[] face = new int[64];
+			for (int y = 0; y < 8; y++)
+				for (int x = 0; x < 8; x++)
+					face[y * 8 + x] = over(sk.pixels[(8 + y) * 64 + 40 + x], sk.pixels[(8 + y) * 64 + 8 + x] | 0xFF000000);
+			sk.head = p.createTexture("head", 8, 8);
+			p.uploadTexture(sk.head, face);
+		}
+		return sk.head;
+	}
+
+	/** ARGB colour top drawn over an opaque bottom. */
+	private static int over(int top, int bottom) {
+		int a = top >>> 24;
+		if (a == 0) return bottom;
+		if (a == 255) return top;
+		int r = (((top >> 16) & 255) * a + ((bottom >> 16) & 255) * (255 - a)) / 255;
+		int g = (((top >> 8) & 255) * a + ((bottom >> 8) & 255) * (255 - a)) / 255;
+		int b = ((top & 255) * a + (bottom & 255) * (255 - a)) / 255;
+		return 0xFF000000 | r << 16 | g << 8 | b;
 	}
 
 	/** Whether the Polar skin {@link #skinTexture} gave has slim arms. */

@@ -338,6 +338,11 @@ public final class McGfx implements Gfx {
 	@Override
 	public void playerHead(UUID id, String name, float x, float y, float size) {
 		if (id == null) return; // the game can't draw a head without an id
+		Object polar = dev.polarclient.cosmetics.Cosmetics.headTexture(id); // offline profiles: their Polar skin
+		if (polar != null) {
+			blitHandle(polar, x, y, size, size);
+			return;
+		}
 		Identifier skin = skin(id, name);
 		blitId(skin, x, y, size, size, 8 / 64f, 8 / 64f, 16 / 64f, 16 / 64f, 0xFFFFFFFF);
 		blitId(skin, x, y, size, size, 40 / 64f, 8 / 64f, 48 / 64f, 16 / 64f, 0xFFFFFFFF);

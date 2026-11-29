@@ -49,6 +49,7 @@ public final class Polar {
 		// each part on its own, so one going wrong can't stop the others (or the game)
 		safely("session stats", () -> dev.polarclient.world.SessionStats.tick(p));
 		safely("last server", () -> dev.polarclient.world.LastServer.tick(p));
+		safely("launch join", () -> dev.polarclient.world.LaunchJoin.tick(p));
 		safely("chest sorting", () -> dev.polarclient.hooks.BoxSorter.tick(p));
 		if (modules.worldMap.isEnabled()) safely("world map", () -> dev.polarclient.world.WorldMapStore.tick(p));
 		safely("friends", dev.polarclient.social.PolarSocial::tick);

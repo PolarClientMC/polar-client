@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { getJson, download } = require('./http');
+const { readModInfo, conflicts } = require('./modcompat');
 
 const MODRINTH = 'https://api.modrinth.com/v2';
 
@@ -51,18 +52,109 @@ function dependencyName(projectId, forFile) {
   return KNOWN_PROJECTS[projectId] || `a library needed by ${forFile}`;
 }
 
-/** Newest Modrinth file for a project that supports this game version on the loader (release preferred). */
+function fileOf(v, slug) {
+  const file = (v.files || []).find((f) => f.primary) || (v.files || [])[0];
+  if (!file) return null;
+  const deps = (v.dependencies || []).filter((d) => d && d.dependency_type === 'required' && d.project_id).map((d) => d.project_id);
+  // never trust a file name to stay inside the mods folder
+  const filename = path.basename(String(file.filename || ''));
+  if (!/\.jar$/i.test(filename) || filename !== file.filename) throw new Error(`Modrinth sent an unexpected file name for ${slug}.`);
+  return { version: v.version_number, url: file.url, filename, sha1: file.hashes && file.hashes.sha1, size: file.size, projectId: v.project_id, deps };
+}
+
+/**
+ * Newest Modrinth file for a project that supports this game version on the loader (release preferred).
+ * `older` lists the project's other builds for this version, newest first, for when the newest one doesn't get
+ * along with another mod.
+ */
 async function findModrinthFile(slug, gameVersion, loader = 'fabric') {
   const q = new URLSearchParams({ loaders: JSON.stringify([loader]), game_versions: JSON.stringify([gameVersion]) });
   const versions = await getJson(`${MODRINTH}/project/${encodeURIComponent(slug)}/version?${q}`);
   if (!Array.isArray(versions) || versions.length === 0) return null;
   const pick = versions.find((v) => v.version_type === 'release') || versions[0];
-  const file = pick.files.find((f) => f.primary) || pick.files[0];
-  const deps = (pick.dependencies || []).filter((d) => d && d.dependency_type === 'required' && d.project_id).map((d) => d.project_id);
-  // never trust a file name to stay inside the mods folder
-  const filename = path.basename(String(file.filename || ''));
-  if (!/\.jar$/i.test(filename) || filename !== file.filename) throw new Error(`Modrinth sent an unexpected file name for ${slug}.`);
-  return { version: pick.version_number, url: file.url, filename, sha1: file.hashes && file.hashes.sha1, size: file.size, projectId: pick.project_id, deps };
+  const found = fileOf(pick, slug);
+  if (!found) return null;
+  const rest = versions.filter((v) => v !== pick);
+  const ordered = [...rest.filter((v) => v.version_type === 'release'), ...rest.filter((v) => v.version_type !== 'release')];
+  found.older = () => ordered.slice(0, 15).map((v) => { try { return fileOf(v, slug); } catch { return null; } }).filter(Boolean);
+  return found;
+}
+
+/**
+ * Makes the mods agree the way Fabric Loader checks them at start (see modcompat.js). When two disagree, older builds
+ * of the launcher-installed one are tried (the newest Sodium may refuse an Iris that has no newer build yet); if no
+ * build works, an extra like Iris is left out for this start rather than the game not starting at all.
+ * chosen: [{ mod, file, filename }] installed this time. Your own mods are taken into account but never changed.
+ */
+async function makeModsAgree({ modsDir, chosen, keep, managed, installed, skipped, log }) {
+  const mine = new Set(managed.map((m) => m.filename));
+  const infoCache = new Map();
+  const info = async (f) => {
+    if (!infoCache.has(f)) { const i = await readModInfo(path.join(modsDir, f)); if (i) i.file = f; infoCache.set(f, i); }
+    return infoCache.get(f);
+  };
+  const present = async () => {
+    const files = fs.readdirSync(modsDir).filter((f) => /\.jar$/i.test(f) && (keep.has(f) || !mine.has(f)));
+    return (await Promise.all(files.map(info))).filter(Boolean);
+  };
+  const label = (e) => `${e.mod.name} ${e.file.version}`;
+  const replace = (e, file) => {
+    keep.delete(e.filename);
+    const at = installed.indexOf(label(e));
+    e.file = file;
+    e.filename = file.filename;
+    keep.add(file.filename);
+    if (at >= 0) installed[at] = label(e);
+    if (!managed.some((m) => m.filename === file.filename)) managed.push({ id: e.mod.id, filename: file.filename });
+    mine.add(file.filename);
+  };
+
+  for (let round = 0; round < 6; round++) {
+    const infos = await present();
+    const found = conflicts(infos);
+    if (!found.length) return;
+    const c = found[0];
+    const entryOf = (i) => chosen.find((e) => e.filename === i.file && keep.has(e.filename));
+    const order = (c.kind === 'breaks' ? [c.from, c.to] : [c.to, c.from]).map(entryOf).filter(Boolean);
+    let fixed = false;
+    for (const e of order) {
+      if (!e.file.older) continue;
+      for (const cand of e.file.older()) {
+        if (cand.filename === e.filename) continue;
+        try {
+          await download(cand.url, path.join(modsDir, cand.filename), { sha1: cand.sha1, size: cand.size });
+        } catch {
+          continue;
+        }
+        const candInfo = await info(cand.filename);
+        if (!candInfo) { await fsp.rm(path.join(modsDir, cand.filename), { force: true }); continue; }
+        const others = infos.filter((i) => i.file !== e.filename);
+        const still = conflicts([...others, candInfo]).filter((x) => x.from === candInfo || x.to === candInfo);
+        if (still.length === 0) {
+          const other = c.from.file === e.filename ? c.to : c.from;
+          log(`${label(e)} doesn't work with ${other.id} ${other.version}; using ${e.mod.name} ${cand.version} instead.`);
+          replace(e, cand);
+          fixed = true;
+          break;
+        }
+        if (!keep.has(cand.filename)) await fsp.rm(path.join(modsDir, cand.filename), { force: true });
+      }
+      if (fixed) break;
+    }
+    if (fixed) continue;
+    // nothing fits: leave an optional extra out for this start (never one of your own mods)
+    const drop = order.find((e) => e.mod.group === 'extras') || order.find((e) => !e.mod.explicit && e.mod.group !== 'performance');
+    if (!drop) {
+      log(`${c.from.id} ${c.from.version} and ${c.to.id} ${c.to.version} may not work together, and no other build fixes it.`);
+      return;
+    }
+    const other = drop.filename === c.from.file ? c.to : c.from;
+    log(`${label(drop)} has no build that works with ${other.id} ${other.version} yet, so it's left out this time.`);
+    keep.delete(drop.filename);
+    const at = installed.indexOf(label(drop));
+    if (at >= 0) installed.splice(at, 1);
+    skipped.push(drop.mod.name);
+  }
 }
 
 /**
@@ -89,6 +181,7 @@ async function syncMods({ gameDir, gameVersion, loader = 'fabric', enabledOption
   const keep = new Set();
   const installed = [];
   const skipped = [];
+  const chosen = []; // what was installed this time, for makeModsAgree
 
   // explicit picks first, then whatever they require (by Modrinth project id), each project once
   const queue = wanted.map((m) => ({ ...m, explicit: true }));
@@ -126,6 +219,7 @@ async function syncMods({ gameDir, gameVersion, loader = 'fabric', enabledOption
     await download(file.url, path.join(modsDir, file.filename), { sha1: file.sha1, size: file.size });
     keep.add(file.filename);
     installed.push(`${mod.name} ${file.version}`);
+    chosen.push({ mod: { ...mod, group: mod.group || (OPTIONAL_MODS.find((o) => o.id === mod.id) || {}).group }, file, filename: file.filename });
     // older versions stay in `managed` until the cleanup below deletes them
     if (!managed.some((m) => m.filename === file.filename)) managed.push({ id: mod.id, filename: file.filename });
     for (const dep of file.deps || []) {
@@ -145,6 +239,14 @@ async function syncMods({ gameDir, gameVersion, loader = 'fabric', enabledOption
   } else {
     log('Polar Client mod jar is not bundled (run "npm run bundle-mod" after building the mod). Starting without it.');
     skipped.push('Polar Client');
+  }
+
+  if (loader !== 'legacy-fabric') {
+    try {
+      await makeModsAgree({ modsDir, chosen, keep, managed, installed, skipped, log });
+    } catch (e) {
+      log(`Couldn't check that the mods work together: ${e.message}`);
+    }
   }
 
   // remove older versions / deselected mods that we installed

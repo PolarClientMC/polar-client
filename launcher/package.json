@@ -9,7 +9,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/core.test.js test/mods.test.js test/accounts.test.js test/servers.test.js test/versions.test.js test/game.test.js test/main.test.js test/modrinth.test.js test/features.test.js test/content.test.js test/polar.test.js test/window.test.js test/profiles.test.js test/partners.test.js test/keyframes.test.js",
+    "test": "node --test test/core.test.js test/mods.test.js test/accounts.test.js test/servers.test.js test/versions.test.js test/game.test.js test/main.test.js test/modrinth.test.js test/features.test.js test/content.test.js test/polar.test.js test/window.test.js test/profiles.test.js test/partners.test.js test/keyframes.test.js test/modcompat.test.js",
     "bundle-mod": "node scripts/bundle-mod.js",
     "dist": "npm run bundle-mod && electron-builder",
     "dist:win": "npm run bundle-mod && electron-builder --win",

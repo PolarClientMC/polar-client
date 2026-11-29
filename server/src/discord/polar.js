@@ -177,7 +177,7 @@ export const commands = {
     return ephemeral('', { embeds: [{ title: 'Polar Bot settings', color: COLOR.blue, fields: [
       { name: 'Mod log', value: ch(c.modlog), inline: true }, { name: 'Reports', value: c.reports ? ch(c.reports) : 'the mod log', inline: true },
       { name: 'Tickets', value: ch(c.tickets), inline: true }, { name: 'Update posts', value: ch(c.updates), inline: true },
-      { name: 'Giveaways', value: ch(c.giveaways), inline: true }, { name: 'Update ping', value: c.updatePing ? `<@&${c.updatePing}>` : 'nobody', inline: true },
+      { name: 'Giveaways', value: ch(c.giveaways), inline: true }, { name: 'Crash logs', value: c.crashes ? ch(c.crashes) : c.reports ? 'the reports channel' : 'the mod log', inline: true }, { name: 'Update ping', value: c.updatePing ? `<@&${c.updatePing}>` : 'nobody', inline: true },
       { name: 'Staff roles', value: (c.staff || []).map((r) => `<@&${r}>`).join(' ') || 'none' },
       { name: 'Automatic timeouts', value: e.enabled === false ? 'off' : `every ${e.at || 3} warnings, from ${humanDuration(e.ms || 3600000)}` },
     ] }] });

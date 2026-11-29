@@ -105,7 +105,8 @@ export const COMMANDS = [
     sub('show', 'What the bot is set to'),
     sub('channel', 'Pick a channel the bot uses', [
       req(STR, 'setting', 'Which', { choices: [{ name: 'Mod log', value: 'modlog' }, { name: 'Tickets', value: 'tickets' },
-        { name: 'Update posts', value: 'updates' }, { name: 'Announcements', value: 'announcements' }, { name: 'Giveaways', value: 'giveaways' }, { name: 'Reports', value: 'reports' }] }),
+        { name: 'Update posts', value: 'updates' }, { name: 'Announcements', value: 'announcements' }, { name: 'Giveaways', value: 'giveaways' }, { name: 'Reports', value: 'reports' },
+        { name: 'Crash logs', value: 'crashes' }] }),
       req(CHANNEL, 'channel', 'The channel', TEXT_CHANNELS)]),
     sub('staff', 'The roles that see tickets and reports', [req(ROLE, 'role', 'A staff role'), opt(BOOL, 'remove', 'Take it off the list instead')]),
     sub('updateping', 'The role pinged for update posts', [opt(ROLE, 'role', 'The role (empty: no ping)')]),

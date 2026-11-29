@@ -93,6 +93,9 @@ const SCHEMA = [
   // kept once per picture (named by its hash) and served at /v1/skins/<hash>.png.
   'CREATE TABLE IF NOT EXISTS skins (uuid TEXT PRIMARY KEY, hash TEXT NOT NULL, slim INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS skin_files (hash TEXT PRIMARY KEY, png TEXT NOT NULL, created INTEGER NOT NULL)',
+  // players reported in game (also posted to the Discord reports channel)
+  `CREATE TABLE IF NOT EXISTS player_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter TEXT NOT NULL, reporter_name TEXT,
+    target TEXT NOT NULL, target_name TEXT, reason TEXT NOT NULL, details TEXT, server TEXT, created INTEGER NOT NULL)`,
 ];
 const MAX_SKIN = 24 * 1024;
 const SKIN_FILE = /^\/v1\/skins\/([a-f0-9]{16})\.png$/;
@@ -125,6 +128,9 @@ export async function skinHash(png) {
 }
 const STATUSES = new Set(['online', 'busy', 'away', 'invisible']);
 const MAX_DM = 256;
+const MAX_CRASH = 1536 * 1024; // the whole request
+const MAX_CRASH_LOG = 1024 * 1024; // the end of the log is what matters
+const REPORT_REASONS = new Set(['cheating', 'harassment', 'spam', 'name-or-skin', 'other']);
 const KEEP_DMS = 200; // per pair of friends
 const PARTY_MAX = 8;
 const PARTY_INVITE_TTL = 10 * 60 * 1000;
@@ -225,6 +231,7 @@ export class Hub {
     if (p === '/v1/online' && m === 'GET') return this.onlineCount();
     if (p === '/v1/partners' && m === 'GET') return json({ partners: this.adminPartnersList().partners });
     if (p === '/v1/playing' && m === 'GET') return json(this.playing(request, url));
+    if (p === '/v1/crash' && m === 'POST') return json(await this.crashReport(request));
     if (p.startsWith('/v1/admin/')) return this.admin(request, url);
     const sk = SKIN_FILE.exec(p);
     if (sk && m === 'GET') return this.skinFile(sk[1]);
@@ -239,6 +246,7 @@ export class Hub {
     if (p === '/v1/redeem' && m === 'POST') return json(this.redeem(me, await body(request)));
     if (p === '/v1/sync' && m === 'GET') return json(this.getSync(me));
     if (p === '/v1/sync' && m === 'PUT') return json(this.putSync(me, await request.text()));
+    if (p === '/v1/report' && m === 'POST') return json(await this.reportPlayer(me, await body(request)));
     if (p === '/v1/friends' && m === 'GET') return json(this.friends(me));
     if (p === '/v1/friends/add' && m === 'POST') return json(await this.addFriend(me, await body(request)));
     if (p === '/v1/friends/accept' && m === 'POST') return json(this.acceptFriend(me, await body(request)));
@@ -847,6 +855,7 @@ export class Hub {
     switch (path) {
       case 'status': return this.setStatus(me, b);
       case 'dm': return this.sendDm(me, b);
+      case 'typing': return this.typing(me, b);
       case 'thread': return this.thread(me, b);
       case 'profile': return this.socialProfile(me, b);
       case 'party/invite': return this.partyInvite(me, b);
@@ -870,6 +879,87 @@ export class Hub {
 
   cleanText(t, max) {
     return String(t || '').replace(/[\u0000-\u001f\u007f§]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+
+  /** "X is typing...": passed on to the friend's game and launcher, nothing kept. */
+  typing(me, b) {
+    this.limit(`ty:${me.uuid}`, 40);
+    const other = dashed(b.uuid);
+    if (!other || this.state(me.uuid, other) !== 'friends') return { sent: false };
+    this.tell(other, { type: 'typing', from: { uuid: me.uuid, name: me.name } });
+    return { sent: true };
+  }
+
+  // ------------------------------------------------------------------ crash logs and reports (to Polar's Discord)
+
+  /** Asks Polar Bot to post something (crash logs, reports). */
+  async toBot(kind, data) {
+    if (!this.env.BOT) throw new HttpError(503, "Polar's Discord isn't connected right now.");
+    const stub = this.env.BOT.get(this.env.BOT.idFromName('polar-bot'));
+    const res = await stub.fetch(new Request(`https://bot/internal/${kind}`, { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } }));
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new HttpError(res.status === 409 ? 409 : 502, j.error || "Polar's Discord couldn't take it right now. Try again later.");
+    }
+  }
+
+  /**
+   * A crash log from Polar PE (no sign-in needed: the game may have crashed before it). A few per hour per address;
+   * the log's end goes to the Discord crash logs channel as a file.
+   */
+  async crashReport(request) {
+    this.limit(`crash:${this.ip(request)}`, 6, 3600 * 1000);
+    const text = await request.text();
+    if (text.length > MAX_CRASH) throw new HttpError(413, 'That log is too big to send.');
+    let b;
+    try {
+      b = JSON.parse(text || '{}');
+    } catch {
+      throw new HttpError(400, "That isn't a crash report.");
+    }
+    if (!b || typeof b !== 'object') throw new HttpError(400, "That isn't a crash report.");
+    const log = String(b.log || '');
+    if (!log.trim()) throw new HttpError(400, 'There is no log to send yet.');
+    let who = null;
+    const h = request.headers.get('Authorization');
+    if (h) {
+      try {
+        who = await this.auth(h);
+      } catch {
+        who = null;
+      }
+    }
+    const t = (v, n) => this.cleanText(v, n);
+    const named = NAME.test(String(b.name || '')) ? { name: String(b.name) } : null;
+    await this.toBot('crash', {
+      log: log.slice(-MAX_CRASH_LOG), app: t(b.app, 40), appVersion: t(b.appVersion, 40), device: t(b.device, 80),
+      android: t(b.android, 20), ram: t(b.ram, 20), game: t(b.game, 60), note: t(b.note, 300),
+      player: who ? { uuid: who.uuid, name: who.name } : named,
+    });
+    return { sent: true };
+  }
+
+  /** Reports a player to Polar staff: kept here, and posted to the Discord reports channel. */
+  async reportPlayer(me, b) {
+    this.limit(`rep:${me.uuid}`, 5, 600000);
+    const target = dashed(b.uuid);
+    if (!target) throw new HttpError(400, 'Pick a player to report.');
+    if (target === me.uuid) throw new HttpError(400, "You can't report yourself.");
+    const reason = String(b.reason || '');
+    if (!REPORT_REASONS.has(reason)) throw new HttpError(400, 'Pick a reason.');
+    const details = this.cleanText(b.details, 300);
+    const known = this.player(target);
+    const name = known ? known.name : (NAME.test(String(b.name || '')) ? String(b.name) : '');
+    const where = this.where(me.uuid);
+    const server = this.cleanText(b.server || (where && where.server) || '', 100);
+    this.sql.exec(`INSERT INTO player_reports (reporter, reporter_name, target, target_name, reason, details, server, created)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, me.uuid, me.name, target, name, reason, details, server, Date.now());
+    try {
+      await this.toBot('report', { by: { uuid: me.uuid, name: me.name }, target: { uuid: target, name }, reason, details, server });
+    } catch (e) {
+      console.error('report to Discord:', e.message); // kept here either way
+    }
+    return { sent: true, message: `Thanks. Polar staff will look at your report${name ? ` about ${name}` : ''}.` };
   }
 
   sendDm(me, b) {

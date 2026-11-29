@@ -10,6 +10,7 @@ import * as tickets from './tickets.js';
 import * as giveaways from './giveaways.js';
 import * as polar from './polar.js';
 import * as roles from './roles.js';
+import { internal } from './game.js';
 import { sameSecret } from '../token.js';
 
 const MODULES = [moderation, tickets, giveaways, polar];
@@ -89,6 +90,8 @@ export class Bot {
       if (origin && /^https:\/\/[a-z0-9.-]+$/i.test(origin) && this.config().site !== origin) this.setConfig({ site: origin });
       if (url.pathname === '/interaction') return Response.json(await this.interaction(await request.json()));
       if (url.pathname.startsWith('/discord/admin/')) return await this.admin(request, url.pathname.slice('/discord/admin/'.length));
+      // from the Hub only (the Worker never routes /internal/ from outside): crash logs and in-game reports
+      if (url.pathname === '/internal/crash' || url.pathname === '/internal/report') return await internal(this, url.pathname.slice('/internal/'.length), request);
     } catch (e) {
       console.error(e && e.stack ? e.stack : e);
       return Response.json({ error: e.message || 'Server error' }, { status: e.status || 500 });
@@ -315,7 +318,8 @@ export class Bot {
     const find = (re, types = [0, 5]) => (channels.find((c) => types.includes(c.type) && re.test(c.name)) || {}).id;
     const patch = {};
     // names like "📋・mod-log" or "updates" (not "discord-updates")
-    const want = { announcements: /^\W*announcements?$/i, modlog: /^\W*mod-?logs?$/i, tickets: /^\W*tickets?$/i, updates: /^\W*updates$/i, giveaways: /^\W*giveaways?$/i, reports: /^\W*reports?$/i };
+    const want = { announcements: /^\W*announcements?$/i, modlog: /^\W*mod-?logs?$/i, tickets: /^\W*tickets?$/i, updates: /^\W*updates$/i, giveaways: /^\W*giveaways?$/i, reports: /^\W*reports?$/i,
+      crashes: /^\W*(crash-?logs?|crash-?reports?|crashes)$/i };
     for (const [k, re] of Object.entries(want)) if (!cfg[k] && find(re)) patch[k] = find(re);
     if (!cfg.staff || !cfg.staff.length) {
       patch.staff = g.roles.filter((r) => /^(founder|developer|admin|administrator|moderator|mod|support team|support|staff)$/i.test(r.name)).map((r) => r.id);

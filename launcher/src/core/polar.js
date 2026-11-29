@@ -258,7 +258,7 @@ class PolarService {
         return this.onEvent(ev);
       }
       // what the game shows too: invites, friend requests, direct messages and party news
-      if (!msg || !['invite', 'friends', 'dm', 'party'].includes(msg.type)) return;
+      if (!msg || !['invite', 'friends', 'dm', 'party', 'typing'].includes(msg.type)) return;
       this.gameEvents.push(msg);
       if (this.gameEvents.length > 40) this.gameEvents.shift();
       this.onEvent(msg);

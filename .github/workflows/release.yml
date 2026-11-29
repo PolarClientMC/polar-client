@@ -120,6 +120,20 @@ jobs:
           pattern: polar-launcher-*
           path: dist
           merge-multiple: true
+      # the mod jars too, under fixed names, so Polar PE (Android) and other launchers can download them:
+      # https://github.com/PolarClientMC/polar-client/releases/latest/download/polarclient-mod-<minecraft>.jar
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: polarclient-mod-*
+          path: mods
+      - name: Add the mod jars
+        shell: bash
+        run: |
+          for v in 26.3 26.2 1.21.11 1.21.10 1.21.8 1.16.5 1.8.9; do
+            jar=$(ls -t mods/polarclient-mod-$v/polarclient-*.jar | grep -v -E -- '-(sources|dev)\.jar$' | head -1)
+            [ -n "$jar" ] || { echo "::error::No mod jar for $v"; exit 1; }
+            cp "$jar" "dist/polarclient-mod-$v.jar"
+          done
       - name: Publish the release
         shell: bash
         env:

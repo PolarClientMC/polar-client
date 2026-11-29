@@ -171,7 +171,7 @@ public final class PolarDirect {
 	}
 
 	/** Minecraft's id for an offline player of this name. */
-	static UUID offlineUuid(String name) {
+	public static UUID offlineUuid(String name) {
 		return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
 	}
 

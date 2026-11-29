@@ -60,6 +60,15 @@ jobs:
       - run: chmod +x ./gradlew
       # the mod shows this version on the title screen (gradle.properties keeps 1.0.0 for local builds)
       - run: ./gradlew build -Pmod_version=${{ needs.version.outputs.version }}
+      - name: Check the game hooks against this Minecraft version (tools/mixin-audit)
+        env:
+          MC_VERSION: ${{ matrix.minecraft }}
+        shell: bash
+        run: |
+          lib=$(dirname "$(find ~/.gradle/wrapper/dists -name 'asm-tree-9*.jar' | head -1)")
+          cp="$(ls $lib/asm-9*.jar | head -1):$(ls $lib/asm-tree-9*.jar | head -1)"
+          mapfile -t jars < <(find ~/.gradle/caches .gradle -name 'minecraft-*.jar' ! -name '*-sources.jar' 2>/dev/null)
+          java -cp "$cp" ../../tools/mixin-audit/MixinAudit.java build/classes/java/main src/main/resources/polarclient.mixins.json "${jars[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: polarclient-mod-${{ matrix.minecraft }}

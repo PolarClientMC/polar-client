@@ -118,8 +118,16 @@ public class WardrobeView extends View {
 			panel(g, x, y, cw, 68);
 			Ui.icon(g, Icon.CHECKROOM, x + 18, y + 20, ACCENT, Fonts.ICON_M);
 			Ui.textMid(g, "Wardrobe", x + 32, y + 20, 0xFFFFFFFF, Fonts.BOLD);
-			Ui.textMid(g, "Sign in to Polar in the launcher, then start", x + 14, y + 40, MUTED, Fonts.SMALL);
-			Ui.textMid(g, "the game from it to pick your cosmetics.", x + 14, y + 50, MUTED, Fonts.SMALL);
+			if (dev.polarclient.account.LauncherBridge.launcher()) {
+				Ui.textMid(g, "Sign in to Polar in the launcher, then start", x + 14, y + 40, MUTED, Fonts.SMALL);
+				Ui.textMid(g, "the game from it to pick your cosmetics.", x + 14, y + 50, MUTED, Fonts.SMALL);
+			} else if (Cosmetics.signInError() != null) {
+				Ui.textMid(g, "Couldn't sign in to Polar yet.", x + 14, y + 40, MUTED, Fonts.SMALL);
+				Ui.textMid(g, "Trying again in a moment.", x + 14, y + 50, MUTED, Fonts.SMALL);
+			} else {
+				Ui.textMid(g, "Signing in to Polar...", x + 14, y + 40, MUTED, Fonts.SMALL);
+				Ui.textMid(g, "This takes a few seconds.", x + 14, y + 50, MUTED, Fonts.SMALL);
+			}
 			return;
 		}
 		left(g, mx, my);

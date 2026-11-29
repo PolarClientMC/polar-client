@@ -49,7 +49,7 @@ public class NowPlayingModule extends HudModule {
 		if (t != null && !t.equals(mcTrack)) mcStarted = System.currentTimeMillis();
 		mcTrack = t;
 		long now = System.currentTimeMillis();
-		if (!source.is("Minecraft") && LauncherBridge.available() && !busy && now >= nextPoll) {
+		if (!source.is("Minecraft") && LauncherBridge.launcher() && !busy && now >= nextPoll) {
 			nextPoll = now + 2000;
 			busy = true;
 			IO.execute(this::pollSpotify);

@@ -342,6 +342,11 @@ public abstract class Platform {
 
 	public abstract UUID userId();
 
+	/** The game's session token (Polar signs a Microsoft account in with it when there's no Polar launcher); "" if none. */
+	public String userAccessToken() {
+		return "";
+	}
+
 	/** Swaps the signed-in session for the one from the launcher. Throws with a readable message on failure. */
 	public abstract void switchSession(LauncherBridge.Session session) throws Exception;
 

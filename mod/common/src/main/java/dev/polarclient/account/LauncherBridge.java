@@ -20,7 +20,9 @@ import java.util.concurrent.Executors;
 
 /**
  * Talks to the Polar launcher that started the game (a localhost-only endpoint it opens for this game session).
- * The address and secret arrive in the POLAR_BRIDGE environment variable; without it (e.g. a dev run) there's no bridge.
+ * The address and secret arrive in the POLAR_BRIDGE environment variable. Without it (Polar PE, or the Polar jar in
+ * another launcher) the Polar calls go to {@link PolarDirect}, which talks to the Polar server itself; only the
+ * launcher's own things (switching accounts, Discord, Spotify) need {@link #launcher()}.
  */
 public final class LauncherBridge {
 	public static final class Account {
@@ -126,8 +128,13 @@ public final class LauncherBridge {
 	private LauncherBridge() {
 	}
 
-	/** True when the game was started by the Polar launcher. */
+	/** True when Polar's online features work: through the Polar launcher, or directly (see PolarDirect). */
 	public static boolean available() {
+		return BASE != null || PolarDirect.enabled();
+	}
+
+	/** True when the game was started by the Polar launcher (accounts, Discord status and Spotify come from it). */
+	public static boolean launcher() {
 		return BASE != null;
 	}
 
@@ -138,7 +145,7 @@ public final class LauncherBridge {
 	}
 
 	public static CompletableFuture<Accounts> accounts() {
-		if (!available()) return failed(new IllegalStateException("Not started from the Polar launcher"));
+		if (!launcher()) return failed(new IllegalStateException("Not started from the Polar launcher"));
 		return CompletableFuture.supplyAsync(() -> {
 			JsonObject o = request("GET", "/accounts", null, 5000);
 			List<Account> list = new ArrayList<Account>();
@@ -156,7 +163,7 @@ public final class LauncherBridge {
 
 	/** Asks the launcher for a fresh session (it refreshes Microsoft tokens as needed) and marks the account selected. */
 	public static CompletableFuture<Session> session(String uuid) {
-		if (!available()) return failed(new IllegalStateException("Not started from the Polar launcher"));
+		if (!launcher()) return failed(new IllegalStateException("Not started from the Polar launcher"));
 		JsonObject body = new JsonObject();
 		body.addProperty("uuid", uuid);
 		return CompletableFuture.supplyAsync(() -> {
@@ -170,7 +177,10 @@ public final class LauncherBridge {
 	 * null to keep it private) or "hidden". Fire and forget: nothing happens when the launcher isn't there.
 	 */
 	public static void presence(String state, String server) {
-		if (!available()) return;
+		if (!launcher()) {
+			if (PolarDirect.enabled()) PolarDirect.where(state, server); // friends still see where you are
+			return;
+		}
 		final JsonObject body = new JsonObject();
 		body.addProperty("state", state);
 		if (server != null) body.addProperty("server", server);
@@ -187,17 +197,24 @@ public final class LauncherBridge {
 	}
 
 	/**
-	 * A JSON call to the launcher's Polar endpoints (/polar/state, /polar/players, /polar/events), on the caller's
-	 * thread. Throws IllegalStateException with a readable message when it fails.
+	 * A JSON call to the launcher's Polar endpoints (/polar/state, /polar/players, /polar/events, /polar/api), on the
+	 * caller's thread; answered by PolarDirect when there's no launcher. Throws IllegalStateException with a readable
+	 * message when it fails.
 	 */
 	public static JsonObject polar(String method, String path, String body, int timeoutMs) {
-		if (!available()) throw new IllegalStateException("Not started from the Polar launcher");
+		if (!launcher()) {
+			if (PolarDirect.enabled()) return PolarDirect.handle(method, path, body);
+			throw new IllegalStateException("Not started from the Polar launcher");
+		}
 		return request(method, path, body, timeoutMs);
 	}
 
 	/** A cosmetics file kept by the launcher (catalog.json, models/..., textures/...), on the caller's thread. */
 	public static byte[] polarFile(String path, int timeoutMs) {
-		if (!available()) throw new IllegalStateException("Not started from the Polar launcher");
+		if (!launcher()) {
+			if (PolarDirect.enabled()) return PolarDirect.file(path, timeoutMs);
+			throw new IllegalStateException("Not started from the Polar launcher");
+		}
 		try {
 			HttpURLConnection c = (HttpURLConnection) new URL(BASE + "/polar/file?path=" + java.net.URLEncoder.encode(path, "UTF-8")).openConnection();
 			c.setConnectTimeout(3000);

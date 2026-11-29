@@ -106,6 +106,7 @@ public final class Cosmetics {
 	}
 
 	private static volatile boolean signedIn;
+	private static volatile String signInError;
 	private static volatile Map<String, Item> catalog;
 	private static volatile boolean catalogLoading;
 	private static final Map<String, Look> LOOKS = new ConcurrentHashMap<>();
@@ -181,6 +182,7 @@ public final class Cosmetics {
 		try {
 			JsonObject o = LauncherBridge.polar("GET", "/polar/state", null, 5000);
 			signedIn = o.has("signedIn") && o.get("signedIn").getAsBoolean();
+			signInError = o.has("error") && !signedIn ? str(o, "error") : null;
 			if (signedIn && catalog == null && !catalogLoading) loadCatalog();
 		} catch (RuntimeException e) {
 			signedIn = false;
@@ -513,6 +515,11 @@ public final class Cosmetics {
 
 	public static boolean signedIn() {
 		return signedIn;
+	}
+
+	/** Why signing in to Polar failed, when the game signs in itself (no Polar launcher); null otherwise. */
+	public static String signInError() {
+		return signInError;
 	}
 
 	/** Shows these items (slot to id) on you until {@link #endPreview}; loads their files. */

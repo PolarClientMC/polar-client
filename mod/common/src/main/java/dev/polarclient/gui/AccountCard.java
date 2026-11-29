@@ -110,7 +110,7 @@ public final class AccountCard {
 	private List<Row> rows() {
 		List<Row> rows = new ArrayList<Row>();
 		rows.add(Row.label("ACCOUNTS"));
-		if (!LauncherBridge.available()) {
+		if (!LauncherBridge.launcher()) {
 			rows.add(Row.note("Start Polar from the launcher"));
 			rows.add(Row.note("to switch accounts here."));
 		} else if (accounts == null) {
@@ -223,7 +223,7 @@ public final class AccountCard {
 	}
 
 	private void reload() {
-		if (!LauncherBridge.available() || loading) return;
+		if (!LauncherBridge.launcher() || loading) return;
 		loading = true;
 		loadError = null;
 		AccountSwitcher.loadAccounts(a -> {

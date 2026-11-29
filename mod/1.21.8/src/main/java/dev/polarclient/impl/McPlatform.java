@@ -521,6 +521,12 @@ public final class McPlatform extends Platform {
 		return mc().getUser().getProfileId();
 	}
 
+	@Override
+	public String userAccessToken() {
+		String t = mc().getUser().getAccessToken();
+		return t == null ? "" : t;
+	}
+
 	/** Swaps the signed-in session (user, services, chat-signing keys) the way Minecraft sets them up at startup. */
 	@Override
 	public void switchSession(LauncherBridge.Session s) {

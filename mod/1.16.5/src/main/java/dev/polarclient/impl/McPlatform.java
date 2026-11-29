@@ -518,6 +518,12 @@ public final class McPlatform extends Platform {
 		return AccountSwitcher.parse(mc().getUser().getUuid());
 	}
 
+	@Override
+	public String userAccessToken() {
+		String t = mc().getUser().getAccessToken();
+		return t == null ? "" : t;
+	}
+
 	/** Swaps the signed-in session (user and social-interactions service) the way 1.16.5 sets them up at startup. */
 	@Override
 	public void switchSession(LauncherBridge.Session s) {

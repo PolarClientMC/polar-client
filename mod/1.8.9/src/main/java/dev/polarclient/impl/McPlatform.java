@@ -507,6 +507,12 @@ public final class McPlatform extends Platform {
 		return AccountSwitcher.parse(mc().getSession().getUuid());
 	}
 
+	@Override
+	public String userAccessToken() {
+		String t = mc().getSession().getAccessToken();
+		return t == null ? "" : t;
+	}
+
 	/** Swaps the signed-in session; skins and properties are fetched again for the new account. */
 	@Override
 	public void switchSession(LauncherBridge.Session s) {

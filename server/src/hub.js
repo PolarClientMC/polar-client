@@ -89,7 +89,40 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS parties (id TEXT PRIMARY KEY, leader TEXT NOT NULL, created INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS party_members (party TEXT NOT NULL, uuid TEXT PRIMARY KEY, joined INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS party_invites (party TEXT NOT NULL, uuid TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (party, uuid))',
+  // Polar skins: the skin a player saved to Polar (shown by Polar in game, so it follows them to any PC). The PNGs are
+  // kept once per picture (named by its hash) and served at /v1/skins/<hash>.png.
+  'CREATE TABLE IF NOT EXISTS skins (uuid TEXT PRIMARY KEY, hash TEXT NOT NULL, slim INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS skin_files (hash TEXT PRIMARY KEY, png TEXT NOT NULL, created INTEGER NOT NULL)',
 ];
+const MAX_SKIN = 24 * 1024;
+const SKIN_FILE = /^\/v1\/skins\/([a-f0-9]{16})\.png$/;
+
+/** PNG bytes from base64, checked to be a Minecraft skin: 64x64 (or the old 64x32), at most 24 KB. */
+export function skinPng(b64) {
+  if (typeof b64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64) || b64.length > Math.ceil(MAX_SKIN / 3) * 4) {
+    throw new HttpError(400, 'Send the skin as a PNG of at most 24 KB.');
+  }
+  let bin;
+  try {
+    bin = atob(b64);
+  } catch {
+    throw new HttpError(400, "Couldn't read that skin.");
+  }
+  const png = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) png[i] = bin.charCodeAt(i);
+  const u32 = (o) => ((png[o] << 24) | (png[o + 1] << 16) | (png[o + 2] << 8) | png[o + 3]) >>> 0;
+  if (png.length < 33 || u32(0) !== 0x89504e47 || u32(4) !== 0x0d0a1a0a || u32(12) !== 0x49484452) throw new HttpError(400, "That file isn't a PNG image.");
+  if (png.length > MAX_SKIN) throw new HttpError(413, 'That PNG is too big for a skin (24 KB at most).');
+  const w = u32(16), h = u32(20);
+  if (w !== 64 || (h !== 64 && h !== 32)) throw new HttpError(400, `Skins are 64×64 pixels (this image is ${w}×${h}).`);
+  return png;
+}
+
+/** The first 16 hex digits of the SHA-256 of the bytes: a skin's file name (the launcher works it out the same way). */
+export async function skinHash(png) {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', png));
+  return [...d.slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 const STATUSES = new Set(['online', 'busy', 'away', 'invisible']);
 const MAX_DM = 256;
 const KEEP_DMS = 200; // per pair of friends
@@ -193,10 +226,14 @@ export class Hub {
     if (p === '/v1/partners' && m === 'GET') return json({ partners: this.adminPartnersList().partners });
     if (p === '/v1/playing' && m === 'GET') return json(this.playing(request, url));
     if (p.startsWith('/v1/admin/')) return this.admin(request, url);
+    const sk = SKIN_FILE.exec(p);
+    if (sk && m === 'GET') return this.skinFile(sk[1]);
     const me = await this.auth(request.headers.get('Authorization'));
     if (p === '/v1/me' && m === 'GET') return json(this.profile(me));
     if (p === '/v1/me/coins' && m === 'GET') return json(this.myCoins(me.uuid));
     if (p === '/v1/me/loadout' && m === 'PUT') return json(this.setLoadout(me, await body(request)));
+    if (p === '/v1/me/skin' && m === 'PUT') return json(await this.setSkin(me, await body(request, 48 * 1024)));
+    if (p === '/v1/me/skin' && m === 'DELETE') return json(this.clearSkin(me.uuid));
     if (p === '/v1/cosmetics/buy' && m === 'POST') return json(this.buyCosmetic(me, await body(request)));
     if (p === '/v1/players' && m === 'POST') return json(this.lookup(await body(request, 64 * 1024)));
     if (p === '/v1/redeem' && m === 'POST') return json(this.redeem(me, await body(request)));
@@ -494,7 +531,7 @@ export class Hub {
     const owned = this.owned(me.uuid);
     const tags = this.tags(me.uuid);
     const loadout = this.loadout(me.uuid, owned);
-    return { uuid: me.uuid, name: me.name, loadout, activeTag: loadout.activeTag || '', owned: [...owned].filter((id) => ITEMS.has(id)), cosmeticConfig: this.cosmeticConfigAll(), tags, tagDefs: this.tagDefs(tags), allTags: TAGS };
+    return { uuid: me.uuid, name: me.name, skin: this.skinOf(me.uuid), loadout, activeTag: loadout.activeTag || '', owned: [...owned].filter((id) => ITEMS.has(id)), cosmeticConfig: this.cosmeticConfigAll(), tags, tagDefs: this.tagDefs(tags), allTags: TAGS };
   }
 
   setLoadout(me, b) {
@@ -558,8 +595,60 @@ export class Hub {
       const l = this.loadout(uuid);
       players[uuid] = { badge: !l.hideBadge, slots: l.slots };
       if (l.activeTag) players[uuid].tags = [l.activeTag]; // left out when there's none
+      const skin = this.skinOf(uuid);
+      // replace: offline profiles always wear their Polar skin; a Microsoft account's own skin wins when the game has it
+      if (skin) players[uuid].skin = { ...skin, replace: isOfflineUuid(uuid) };
     }
     return { players, ttl: 120 };
+  }
+
+  // ------------------------------------------------------------------ Polar skins
+
+  skinOf(uuid) {
+    const r = this.sql.exec('SELECT hash, slim FROM skins WHERE uuid = ?', uuid).toArray()[0];
+    return r ? { hash: r.hash, slim: Boolean(r.slim) } : null;
+  }
+
+  async setSkin(me, b) {
+    this.limit(`sk:${me.uuid}`, 30, 3600 * 1000);
+    const png = skinPng(b.png);
+    const hash = await skinHash(png);
+    const slim = b.variant === 'slim' || b.variant === 'SLIM' ? 1 : 0;
+    let bin = '';
+    for (let i = 0; i < png.length; i++) bin += String.fromCharCode(png[i]);
+    const now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      const old = this.skinOf(me.uuid);
+      this.sql.exec('INSERT OR IGNORE INTO skin_files (hash, png, created) VALUES (?, ?, ?)', hash, btoa(bin), now);
+      this.sql.exec(`INSERT INTO skins (uuid, hash, slim, updated) VALUES (?, ?, ?, ?)
+        ON CONFLICT (uuid) DO UPDATE SET hash = excluded.hash, slim = excluded.slim, updated = excluded.updated`, me.uuid, hash, slim, now);
+      if (old && old.hash !== hash) this.dropSkinFile(old.hash);
+    });
+    return { skin: this.skinOf(me.uuid) };
+  }
+
+  clearSkin(uuid) {
+    this.ctx.storage.transactionSync(() => {
+      const old = this.skinOf(uuid);
+      this.sql.exec('DELETE FROM skins WHERE uuid = ?', uuid);
+      if (old) this.dropSkinFile(old.hash);
+    });
+    return { skin: null };
+  }
+
+  /** Forgets a skin picture nobody wears any more. */
+  dropSkinFile(hash) {
+    this.sql.exec('DELETE FROM skin_files WHERE hash = ? AND NOT EXISTS (SELECT 1 FROM skins WHERE hash = ?)', hash, hash);
+  }
+
+  skinFile(hash) {
+    const r = this.sql.exec('SELECT png FROM skin_files WHERE hash = ?', hash).toArray()[0];
+    if (!r) return new Response('No such skin', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    const bin = atob(r.png);
+    const png = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) png[i] = bin.charCodeAt(i);
+    // named by its hash, so it never changes
+    return new Response(png, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' } });
   }
 
   redeem(me, b) {
@@ -1025,6 +1114,11 @@ export class Hub {
     if (p === 'tags' && method === 'GET') return json({ tags: TAGS });
     if (p === 'tags/grant' && method === 'POST') return json(await this.adminTagGrant(await body(request), true));
     if (p === 'tags/revoke' && method === 'POST') return json(await this.adminTagGrant(await body(request), false));
+    if (p === 'skin/remove' && method === 'POST') {
+      const who = await this.resolve((await body(request)).player);
+      this.clearSkin(who.uuid);
+      return json(await this.adminPlayer(who.uuid));
+    }
     throw new HttpError(404, 'Not found');
   }
 
@@ -1082,7 +1176,7 @@ export class Hub {
     const p = await this.resolve(q);
     const grants = this.sql.exec('SELECT item, source, created FROM grants WHERE uuid = ? ORDER BY created DESC', p.uuid).toArray();
     const tags = this.tags(p.uuid);
-    return { uuid: p.uuid, name: p.name, offline: isOfflineUuid(p.uuid), signedIn: p.first_seen > 0, lastSeen: p.last_seen, banned: Boolean(p.banned), online: this.online(p.uuid), grants, items: grants.map((g) => g.item), loadout: this.loadout(p.uuid), tags, tagDefs: this.tagDefs(tags), allTags: TAGS };
+    return { uuid: p.uuid, name: p.name, offline: isOfflineUuid(p.uuid), signedIn: p.first_seen > 0, lastSeen: p.last_seen, banned: Boolean(p.banned), online: this.online(p.uuid), grants, items: grants.map((g) => g.item), loadout: this.loadout(p.uuid), skin: this.skinOf(p.uuid), tags, tagDefs: this.tagDefs(tags), allTags: TAGS };
   }
 
   async adminGrant(b, give) {

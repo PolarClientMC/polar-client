@@ -1454,8 +1454,13 @@ async function loadSkinLibrary() {
   renderSkinLibrary();
 }
 function canUseSkins() {
-  const current = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
-  return current && current.type !== 'offline';
+  // Microsoft accounts wear skins on Minecraft; offline profiles wear Polar skins
+  return Boolean(state.accounts.accounts.find((a) => a.uuid === state.accounts.selected));
+}
+function skinSavedText() {
+  return state.profile && state.profile.offline
+    ? 'Saved to your Polar profile. You and other Polar players see it in game, on any PC.'
+    : 'It shows in game the next time you join a world.';
 }
 function renderSkinLibrary() {
   $('skinLibCount').textContent = skinLib.length ? `· ${skinLib.length}` : '';
@@ -1502,14 +1507,14 @@ function renderSkinLibrary() {
         toast(e.message, 'error');
       }
     });
-    const use = h('button', { class: 'btn small primary', disabled: !canUseSkins(), title: canUseSkins() ? '' : 'Needs a Microsoft account' }, icon('i-check'), 'Use');
+    const use = h('button', { class: 'btn small primary', disabled: !canUseSkins(), title: canUseSkins() ? '' : 'Add an account first' }, icon('i-check'), 'Use');
     use.addEventListener('click', async () => {
       use.disabled = true;
       use.lastChild.textContent = 'Uploading…';
       try {
         state.profile = await polar.skins.apply(sk.id);
         renderProfile();
-        toast(`Now wearing ${sk.name}. It shows in game the next time you join a world.`);
+        toast(`Now wearing ${sk.name}. ${skinSavedText()}`, 'ok', 6000);
         notify('Skin changed', sk.name, 'ok');
       } catch (e) {
         toast(e.message, 'error', 8000);
@@ -1827,6 +1832,10 @@ function renderProfile() {
   $('cosmetics').hidden = !p;
   if (!p) return;
   $('skinName').textContent = p.name;
+  $('capeCard').hidden = Boolean(p.offline);
+  $('skinHint').textContent = p.offline
+    ? 'A 64×64 PNG skin file. Offline profiles wear a Polar skin: it is saved to your Polar profile, so it stays when you switch PC, and you and other Polar players see it in game.'
+    : 'A 64×64 PNG skin file. The arm style applies to the skin you upload.';
   const slim = p.skin && p.skin.variant === 'SLIM';
   drawSkin($('skinCanvas'), p.skin && p.skin.data, slim, state.skinSide).catch(() => {});
   const grid = $('capeGrid');
@@ -1841,12 +1850,12 @@ function renderProfile() {
 async function loadProfile(force) {
   const current = state.accounts.accounts.find((a) => a.uuid === state.accounts.selected);
   const empty = $('cosmeticsEmpty');
-  if (!current || current.type === 'offline') {
+  if (!current) {
     state.profile = null;
     renderProfile();
     empty.hidden = false;
-    empty.replaceChildren(h('b', { text: current ? 'Offline profiles use the default skin' : 'No account yet' }),
-      h('span', { text: 'Skins and capes belong to a Microsoft account. Switch to one to change them here.' }),
+    empty.replaceChildren(h('b', { text: 'No account yet' }),
+      h('span', { text: 'Add a Microsoft account or an offline profile to change your skin here.' }),
       h('div', {}, h('button', { class: 'btn primary', onclick: () => openModal('accountsModal') }, icon('i-user'), 'Accounts')));
     return;
   }
@@ -1887,7 +1896,7 @@ $('uploadSkin').addEventListener('click', async () => {
     if (!p) return;
     state.profile = p;
     renderProfile();
-    toast('Skin uploaded. It shows in game the next time you join a world.');
+    toast(`Skin uploaded. ${skinSavedText()}`, 'ok', 6000);
     notify('Skin updated', '', 'ok');
   } catch (e) {
     toast(e.message, 'error', 8000);

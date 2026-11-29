@@ -64,8 +64,24 @@ function fakeNet() {
       if ((init.headers || {})['If-None-Match'] === net.etag) return new Response(null, { status: 304 });
       return new Response(net.files[rel], { status: 200, headers: { ETag: net.etag } });
     }
+    if (u.pathname.startsWith('/v1/skins/')) {
+      const hash = u.pathname.slice('/v1/skins/'.length, -'.png'.length);
+      return net.skinFiles && net.skinFiles[hash] ? new Response(net.skinFiles[hash], { status: 200 }) : new Response('nope', { status: 404 });
+    }
     if (auth !== `Bearer ${net.token}` || auth === `Bearer ${net.rejectToken}`) return json({ error: 'Sign in again.' }, 401);
-    if (u.pathname === '/v1/me') return json({ uuid: UUID, name: 'Frosty', loadout: { slots: {}, hideBadge: false }, owned: [] });
+    if (u.pathname === '/v1/me') return json({ uuid: UUID, name: 'Frosty', skin: net.skin || null, loadout: { slots: {}, hideBadge: false }, owned: [] });
+    if (u.pathname === '/v1/me/skin' && method === 'PUT') {
+      const b = JSON.parse(init.body);
+      const png = Buffer.from(b.png, 'base64');
+      const hash = require('node:crypto').createHash('sha256').update(png).digest('hex').slice(0, 16);
+      net.skinFiles = { ...(net.skinFiles || {}), [hash]: png };
+      net.skin = { hash, slim: b.variant === 'slim' };
+      return json({ skin: net.skin });
+    }
+    if (u.pathname === '/v1/me/skin' && method === 'DELETE') {
+      net.skin = null;
+      return json({ skin: null });
+    }
     if (u.pathname === '/v1/players') {
       const b = JSON.parse(init.body);
       const players = {};
@@ -216,6 +232,27 @@ test('cosmetics files are cached, revalidated once per session and still work of
   // only cosmetics paths
   await assert.rejects(svc.file('../secrets.json'), /No such file/);
   await assert.rejects(svc.file('textures/../../x.png'), /No such file/);
+});
+
+test('Polar skins: saved, read back from the cache by hash, and taken off', async () => {
+  const net = fakeNet();
+  const { svc, cacheDir } = service(net, { account: OFF });
+  assert.equal(await svc.mySkin(), null);
+  const png = Buffer.from('a skin picture');
+  const skin = await svc.setSkin(png, 'slim');
+  assert.equal(skin.slim, true);
+  assert.match(skin.hash, /^[a-f0-9]{16}$/);
+  const mine = await svc.mySkin();
+  assert.deepEqual(mine.png, png);
+  assert.ok(fs.existsSync(path.join(cacheDir, 'skins', `${skin.hash}.png`)));
+  // named by hash: the cached copy is used without asking again, even in a new session
+  net.calls.length = 0;
+  const again = new PolarService({ serverUrl: svc.url, cacheDir, account: svc.account, tokens: svc.tokens, fetch: net.fetch });
+  assert.deepEqual(await again.file(`skins/${skin.hash}.png`), png);
+  assert.deepEqual(net.calls, []);
+  await assert.rejects(svc.file('skins/NOTAHASH.png'), /No such file/);
+  assert.equal(await svc.clearSkin(), null);
+  assert.equal(await svc.mySkin(), null);
 });
 
 test('player lookups for the game are batched and cached for a minute', async () => {

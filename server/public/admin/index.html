@@ -389,6 +389,15 @@ function renderPlayer(p) {
         h('td', { class: 'muted' }, when(g.created)),
         h('td', { style: 'text-align:right' }, h('button', { class: 'ghost', type: 'button', onclick: () => act('revoke', { player: p.uuid, item: g.item }, `Took ${itemName(g.item)} back.`) }, 'Take back'))))))
         : h('div', { class: 'muted' }, 'None yet.'),
+      h('h3', { style: 'font-size:13px;margin:14px 0 6px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em' }, 'Polar skin'),
+      p.skin ? h('div', { class: 'row', style: 'align-items:center;gap:12px' },
+        h('img', { src: `/v1/skins/${p.skin.hash}.png`, alt: 'Skin', style: 'width:64px;height:64px;image-rendering:pixelated;background:var(--panel2, #222);border-radius:6px' }),
+        h('span', { class: 'muted' }, `${p.skin.slim ? 'Slim' : 'Classic'} arms. Polar players see it in game.`),
+        h('button', { class: 'danger', type: 'button', onclick: () => {
+          if (!confirm(`Remove ${p.name}'s Polar skin? They go back to the default skin in Polar.`)) return;
+          act('skin/remove', { player: p.uuid }, `Removed ${p.name}'s Polar skin.`);
+        } }, 'Remove skin'))
+        : h('div', { class: 'muted' }, 'None. Offline profiles upload one on the Skin page of the launcher.'),
       h('h3', { style: 'font-size:13px;margin:14px 0 6px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em' }, 'Name tags'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px' }, 'Click a tag to give it or take it back. They pick which one to show in their wardrobe.'),
       h('div', { class: 'nametags' }, ...(p.allTags || []).map((t) => {

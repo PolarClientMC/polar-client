@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
  * Polar cosmetics in game: who around you is on Polar, what they wear, and the files to draw it. Everything goes
  * through the Polar launcher (it signs in to the Polar server and keeps the files), so the game never talks to the
  * internet for this. Each Minecraft version asks this class while drawing players: {@link #capeTexture},
- * {@link #models}, {@link #aura} and {@link #badge}.
+ * {@link #skinTexture}, {@link #models}, {@link #aura} and {@link #badge}.
  */
 public final class Cosmetics {
 	private static final long STATE_EVERY = 30000, LOOKUP_EVERY = 1000, LOOK_TTL = 60000, EVENTS_EVERY = 3000, FORGET_AFTER = 5000;
@@ -48,6 +48,9 @@ public final class Cosmetics {
 		final Map<String, String> items = new HashMap<>();
 		final Map<String, Integer> colors = new HashMap<>();
 		final List<String> tags = new ArrayList<>();
+		/** Their Polar skin (the picture's hash), or null; replace: worn even over a skin the game loaded. */
+		String skin;
+		boolean skinSlim, skinReplace;
 		final long at = System.currentTimeMillis();
 
 		Look(boolean badge) {
@@ -79,6 +82,13 @@ public final class Cosmetics {
 		Object trailTexture;
 	}
 
+	/** A Polar skin picture, made ready for the game (64 x 64, like the game's own skins). */
+	static final class Skin {
+		volatile boolean ready;
+		int[] pixels;
+		Object texture;
+	}
+
 	/** Per-player drawing state: animation clocks and aura particles (render thread only). */
 	private static final class Fx {
 		final Map<String, Float> phases = new HashMap<>();
@@ -101,6 +111,7 @@ public final class Cosmetics {
 	private static final Map<String, Look> LOOKS = new ConcurrentHashMap<>();
 	private static final Map<String, Long> ASKED = new ConcurrentHashMap<>();
 	private static final Map<String, Asset> ASSETS = new ConcurrentHashMap<>();
+	private static final Map<String, Skin> SKINS = new ConcurrentHashMap<>();
 	private static final Map<String, Fx> FX = new HashMap<>();
 	private static long nextState, nextLookup, nextEvents;
 	private static volatile boolean stateBusy, lookupBusy, eventsBusy;
@@ -230,6 +241,16 @@ public final class Cosmetics {
 						if (t.isJsonPrimitive()) look.tags.add(t.getAsString());
 					}
 				}
+				if (j.has("skin") && j.get("skin").isJsonObject()) {
+					JsonObject sk = j.getAsJsonObject("skin");
+					String hash = str(sk, "hash");
+					if (hash.matches("[0-9a-f]{16}")) {
+						look.skin = hash;
+						look.skinSlim = sk.has("slim") && sk.get("slim").getAsBoolean();
+						look.skinReplace = sk.has("replace") && sk.get("replace").getAsBoolean();
+						loadSkin(hash);
+					}
+				}
 				if (j.has("slots") && j.get("slots").isJsonObject()) {
 					for (Map.Entry<String, JsonElement> s : j.getAsJsonObject("slots").entrySet()) {
 						if (!s.getValue().isJsonObject()) continue;
@@ -307,6 +328,60 @@ public final class Cosmetics {
 			a.failed = true;
 			Log.error("Couldn't load the Polar cosmetic " + it.id, e);
 		}
+	}
+
+	/** Downloads and prepares a Polar skin in the background (once). */
+	private static void loadSkin(String hash) {
+		if (SKINS.containsKey(hash)) return;
+		Skin sk = new Skin();
+		SKINS.put(hash, sk);
+		try {
+			BufferedImage img = image(LauncherBridge.polarFile("skins/" + hash + ".png", 15000));
+			if (img.getWidth() != 64 || (img.getHeight() != 64 && img.getHeight() != 32)) return;
+			sk.pixels = skinPixels(img.getRGB(0, 0, 64, img.getHeight(), null, 0, 64), img.getHeight() == 32);
+			sk.ready = true;
+		} catch (RuntimeException e) {
+			Log.error("Couldn't load a Polar skin", e);
+		}
+	}
+
+	/**
+	 * A skin's pixels as the game prepares a downloaded skin: an old 64 x 32 skin is turned into 64 x 64 (the left arm and
+	 * leg copied from the right ones), and the base layer is made opaque so only the outer layer can be see-through.
+	 */
+	static int[] skinPixels(int[] src, boolean legacy) {
+		int[] px = new int[64 * 64];
+		System.arraycopy(src, 0, px, 0, Math.min(src.length, px.length));
+		if (legacy) {
+			for (int i = 64 * 32; i < px.length; i++) px[i] = 0;
+			int[][] copies = {
+				{4, 16, 16, 32, 4, 4}, {8, 16, 16, 32, 4, 4}, {0, 20, 24, 32, 4, 12}, {4, 20, 16, 32, 4, 12},
+				{8, 20, 8, 32, 4, 12}, {12, 20, 16, 32, 4, 12}, {44, 16, -8, 32, 4, 4}, {48, 16, -8, 32, 4, 4},
+				{40, 20, 0, 32, 4, 12}, {44, 20, -8, 32, 4, 12}, {48, 20, -16, 32, 4, 12}, {52, 20, -8, 32, 4, 12},
+			};
+			for (int[] c : copies) {
+				for (int j = 0; j < c[5]; j++) {
+					for (int i = 0; i < c[4]; i++) {
+						px[(c[1] + c[3] + j) * 64 + c[0] + c[2] + (c[4] - 1 - i)] = px[(c[1] + j) * 64 + c[0] + i];
+					}
+				}
+			}
+		}
+		opaque(px, 0, 0, 32, 16);
+		if (legacy) notchHack(px, 32, 0, 64, 32);
+		opaque(px, 0, 16, 64, 32);
+		opaque(px, 16, 48, 48, 64);
+		return px;
+	}
+
+	private static void opaque(int[] px, int x0, int y0, int x1, int y1) {
+		for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) px[y * 64 + x] |= 0xFF000000;
+	}
+
+	/** Old skins filled the hat layer with a solid colour: if nothing in it is see-through, it's hidden. */
+	private static void notchHack(int[] px, int x0, int y0, int x1, int y1) {
+		for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if ((px[y * 64 + x] >>> 24) < 128) return;
+		for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) px[y * 64 + x] &= 0x00FFFFFF;
 	}
 
 	private static BufferedImage image(byte[] png) {
@@ -509,6 +584,49 @@ public final class Cosmetics {
 		Look l = look(uuid);
 		Asset a = l == null ? null : asset(l, "cape");
 		return a == null ? null : texture(a, "cape");
+	}
+
+	/**
+	 * The texture to draw this player's skin with, or null to keep the game's. current is the game's skin texture id
+	 * (namespace:path): offline profiles always wear their Polar skin; Microsoft accounts only when the game is showing
+	 * a default skin (Steve, Alex and the others) because it couldn't load theirs.
+	 */
+	public static Object skinTexture(UUID uuid, String current) {
+		try {
+			return skinTexture0(uuid, current);
+		} catch (RuntimeException e) {
+			failed(e);
+			return null;
+		}
+	}
+
+	/** Whether the Polar skin {@link #skinTexture} gave has slim arms. */
+	public static boolean skinSlim(UUID uuid) {
+		Look l = uuid == null ? null : LOOKS.get(uuid.toString());
+		return l != null && l.skinSlim;
+	}
+
+	private static Object skinTexture0(UUID uuid, String current) {
+		PolarCosmeticsModule m = module();
+		if (uuid == null || !signedIn || m == null || !m.isEnabled()) return null;
+		Look l = LOOKS.get(uuid.toString());
+		if (l == null || l.skin == null || !(l.skinReplace || defaultSkin(current))) return null;
+		Skin sk = SKINS.get(l.skin);
+		if (sk == null || !sk.ready) return null;
+		if (sk.texture == null) {
+			Platform p = Platform.get();
+			if (p == null) return null;
+			sk.texture = p.createTexture("skin", 64, 64);
+			p.uploadTexture(sk.texture, sk.pixels);
+		}
+		return sk.texture;
+	}
+
+	/** The game's built-in skins live in textures/entity/; downloaded ones in skins/. */
+	static boolean defaultSkin(String id) {
+		if (id == null || id.isEmpty()) return true;
+		String s = id.toLowerCase(Locale.ROOT);
+		return (s.startsWith("minecraft:") || !s.contains(":")) && s.contains("entity/");
 	}
 
 	/**

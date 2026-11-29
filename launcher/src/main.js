@@ -17,7 +17,7 @@ const screenshots = require('./core/screenshots');
 const updater = require('./core/updater');
 const news = require('./core/news');
 const partners = require('./core/partners');
-const { SkinLibrary, pngFromDataUrl } = require('./core/skins');
+const { SkinLibrary, checkSkin, pngFromDataUrl } = require('./core/skins');
 const { DiscordPresence, activityFor } = require('./core/discord');
 const { PolarService } = require('./core/polar');
 const { Profiles, COLORS: PROFILE_COLORS } = require('./core/profiles');
@@ -788,28 +788,85 @@ handle('servers:ping', async (address) => {
 });
 handle('services:status', () => profile.servicesOnline());
 
-// ---------------------------------------------------------------- cosmetics: skin and capes of the selected Microsoft account
-async function profileToken() {
+// ---------------------------------------------------------------- cosmetics: skin and capes of the selected account
+// A Microsoft account's skin and capes live with Minecraft (its profile API). An offline profile's skin is its Polar
+// skin: kept on the Polar server, so it follows the player to any PC, and drawn by Polar in game. Microsoft accounts
+// get a Polar copy of their skin too, which Polar shows when the game can't load the real one.
+async function selectedAccount() {
   const { selected } = store.listAccounts();
-  const acc = await freshAccount(selected);
-  if (acc.type === 'offline') throw new Error('Skins and capes need a Microsoft account. Offline profiles always use the default skin.');
+  return freshAccount(selected);
+}
+async function profileToken() {
+  const acc = await selectedAccount();
+  if (acc.type === 'offline') throw new Error('Capes from Minecraft need a Microsoft account.');
   return acc.mcToken;
 }
-handle('profile:get', async () => profile.getProfile(await profileToken()));
+const skinHashOf = (png) => require('node:crypto').createHash('sha256').update(png).digest('hex').slice(0, 16);
+const polarVariant = (variant) => (variant === 'slim' || variant === 'SLIM' ? 'slim' : 'classic');
+
+/** The Skin page for an offline profile: its Polar skin, no Minecraft capes. */
+async function offlineProfile(acc) {
+  const skin = await polar.mySkin();
+  return {
+    id: acc.uuid,
+    name: acc.name,
+    offline: true,
+    skin: skin ? { data: `data:image/png;base64,${skin.png.toString('base64')}`, variant: skin.slim ? 'SLIM' : 'CLASSIC' } : null,
+    capes: [],
+  };
+}
+
+/** Keeps a Microsoft account's Polar copy of its skin up to date. Never fails or slows down the caller. */
+function mirrorSkin(p) {
+  (async () => {
+    if (!polar.configured || !p || !p.skin || !p.skin.data) return;
+    const png = pngFromDataUrl(p.skin.data);
+    const me = await polar.me();
+    if (me && me.skin && me.skin.hash === skinHashOf(png) && me.skin.slim === (p.skin.variant === 'SLIM')) return;
+    await polar.setSkin(png, polarVariant(p.skin.variant));
+  })().catch(() => {});
+  return p;
+}
+
+/** Wears these PNG bytes: on Minecraft for a Microsoft account (and its Polar copy), on Polar for an offline profile. */
+async function wearSkin(acc, filePath, variant) {
+  const png = await fs.promises.readFile(filePath);
+  checkSkin(png);
+  if (acc.type === 'offline') {
+    await polar.setSkin(png, polarVariant(variant));
+    return offlineProfile(acc);
+  }
+  return mirrorSkin(await profile.uploadSkin(acc.mcToken, filePath, variant));
+}
+
+async function currentProfile() {
+  const acc = await selectedAccount();
+  return acc.type === 'offline' ? offlineProfile(acc) : mirrorSkin(await profile.getProfile(acc.mcToken));
+}
+handle('profile:get', () => currentProfile());
 handle('skin:upload', async (variant) => {
-  const token = await profileToken();
+  const acc = await selectedAccount();
   const r = await openDialog({ title: 'Choose a skin (64×64 PNG)', properties: ['openFile'], filters: [{ name: 'Skin', extensions: ['png'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
-  return profile.uploadSkin(token, r.filePaths[0], variant);
+  return wearSkin(acc, r.filePaths[0], variant);
 });
-handle('skin:reset', async () => profile.resetSkin(await profileToken()));
+handle('skin:reset', async () => {
+  const acc = await selectedAccount();
+  if (acc.type === 'offline') {
+    await polar.clearSkin();
+    return offlineProfile(acc);
+  }
+  const p = await profile.resetSkin(acc.mcToken);
+  await polar.clearSkin().catch(() => {});
+  return p;
+});
 
 // ---------------------------------------------------------------- skin library
 const skinLibrary = new SkinLibrary(path.join(ROOT, 'skins'));
 handle('skins:list', () => skinLibrary.list());
 handle('skins:saveCurrent', async () => {
-  const p = await profile.getProfile(await profileToken());
-  if (!p.skin || !p.skin.data) throw new Error("Couldn't download your current skin.");
+  const p = await currentProfile();
+  if (!p.skin || !p.skin.data) throw new Error(p.offline ? "You're wearing the default skin. Upload a skin first." : "Couldn't download your current skin.");
   await skinLibrary.add(pngFromDataUrl(p.skin.data), { name: `${p.name}'s skin`, variant: p.skin.variant === 'SLIM' ? 'slim' : 'classic' });
   return skinLibrary.list();
 });
@@ -831,7 +888,7 @@ handle('skins:addFiles', async (variant) => {
 handle('skins:apply', async (id) => {
   const entry = (await skinLibrary.entries()).find((e) => e.id === id);
   if (!entry) throw new Error('That skin is gone from the library.');
-  return profile.uploadSkin(await profileToken(), skinLibrary.file(id), entry.variant);
+  return wearSkin(await selectedAccount(), skinLibrary.file(id), entry.variant);
 });
 handle('skins:update', async ({ id, name, variant } = {}) => {
   await skinLibrary.update(id, { name, variant });

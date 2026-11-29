@@ -3,6 +3,7 @@
 	"package": "dev.polarclient.impl.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"AbstractClientPlayerMixin",
 		"AbstractContainerScreenMixin",
 		"AvatarRendererMixin",
 		"BossHealthOverlayAccessor",

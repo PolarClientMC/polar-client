@@ -12,7 +12,8 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 
 const UUID = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
-const FILE = /^(catalog\.json|badge\.png|(models|textures|thumbs|tags)\/[a-z0-9_]+\.(json|png))$/;
+const FILE = /^(catalog\.json|badge\.png|(models|textures|thumbs|tags)\/[a-z0-9_]+\.(json|png)|skins\/[a-f0-9]{16}\.png)$/;
+const SKIN_FILE = /^skins\/[a-f0-9]{16}\.png$/;
 const LOOKUP_TTL = 60 * 1000;
 const PING_EVERY = 25 * 1000;
 const SYNC_FILES = ['polarclient.json', 'polarclient-waypoints.json'];
@@ -333,7 +334,8 @@ class PolarService {
     const file = path.join(this.cacheDir, ...rel.split('/'));
     const meta = `${file}.etag`;
     const cached = fs.existsSync(file);
-    if (cached && this.checked.has(rel)) return fs.promises.readFile(file);
+    const skin = SKIN_FILE.test(rel); // Polar skins are named by their hash: a cached one never changes
+    if (cached && (skin || this.checked.has(rel))) return fs.promises.readFile(file);
     if (!this.configured) {
       if (cached) return fs.promises.readFile(file);
       this.need();
@@ -342,7 +344,7 @@ class PolarService {
     if (cached && fs.existsSync(meta)) headers['If-None-Match'] = fs.readFileSync(meta, 'utf8').trim();
     let res;
     try {
-      res = await this.request('GET', `/cosmetics/${rel}`, { raw: true, headers });
+      res = await this.request('GET', skin ? `/v1/${rel}` : `/cosmetics/${rel}`, { raw: true, headers });
     } catch (e) {
       if (cached) return fs.promises.readFile(file); // offline: what we have
       throw e;
@@ -407,6 +409,33 @@ class PolarService {
     const s = await this.session({ signIn: false });
     if (s) this.lookups.delete(s.uuid);
     return r;
+  }
+
+  // ---------------------------------------------------------------- Polar skins
+
+  /** Saves a skin (PNG bytes) to your Polar profile: Polar shows it in game on any PC. variant: 'classic' | 'slim'. */
+  async setSkin(png, variant) {
+    const r = await this.api('PUT', '/v1/me/skin', { png: Buffer.from(png).toString('base64'), variant: variant === 'slim' ? 'slim' : 'classic' });
+    await this.forgetMe();
+    return r.skin || null;
+  }
+
+  async clearSkin() {
+    await this.api('DELETE', '/v1/me/skin');
+    await this.forgetMe();
+    return null;
+  }
+
+  /** Your Polar skin: { hash, slim, png } or null. */
+  async mySkin() {
+    const me = await this.me();
+    if (!me || !me.skin) return null;
+    return { ...me.skin, png: await this.file(`skins/${me.skin.hash}.png`) };
+  }
+
+  async forgetMe() {
+    const s = await this.session({ signIn: false });
+    if (s) this.lookups.delete(s.uuid);
   }
 
   redeem(code) {

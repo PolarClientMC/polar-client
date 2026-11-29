@@ -5,6 +5,8 @@ import { makeCtx } from './shim.js';
 import { Hub, useCatalog } from '../src/hub.js';
 import { md5, offlineUuid, isOfflineUuid } from '../src/offline.js';
 import worker from '../src/index.js';
+import zlibSync from 'node:zlib';
+import { createHash } from 'node:crypto';
 
 const CATALOG = {
   version: 1,
@@ -646,4 +648,84 @@ test('social: status, messages, profiles and parties', async () => {
   assert.equal(r.data.party, null);
   assert.equal((await call('GET', '/v1/social/party', { token: bob })).data.party, null);
   assert.equal((await call('GET', '/v1/social/nothing', { token: bob })).status, 404);
+});
+
+/** A small PNG of w x h (RGBA), different for each seed. */
+function makePng(w, h, seed = 0) {
+  const raw = Buffer.alloc((w * 4 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w * 4; x++) raw[y * (w * 4 + 1) + 1 + x] = (x * 7 + y * 3 + seed) % 256;
+  const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b) => { let c = 0xffffffff; for (const v of b) c = crcTable[(c ^ v) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type, data) => {
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(td.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    td.copy(out, 4);
+    out.writeUInt32BE(crc(td), td.length + 4);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlibSync.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+test('Polar skins: saved to the player, checked, shown to Polar players, and served by hash', async () => {
+  const mojang = fakeMojang();
+  const { hub, call } = setup();
+  const tok = (await offline(call, 'SkinPlayer', KEY1)).data.token;
+  const me = offlineUuid('SkinPlayer');
+  const a = makePng(64, 64, 0), b = makePng(64, 64, 1);
+  const skinStatus = async (path) => (await hub.fetch(new Request(`https://polar.test${path}`))).status;
+  const hashOf = (png) => createHash('sha256').update(png).digest('hex').slice(0, 16);
+
+  assert.equal((await call('GET', '/v1/me', { token: tok })).data.skin, null);
+  // not skins: another size, not a PNG, too big
+  assert.equal((await call('PUT', '/v1/me/skin', { token: tok, body: { png: makePng(32, 32).toString('base64') } })).status, 400);
+  assert.equal((await call('PUT', '/v1/me/skin', { token: tok, body: { png: Buffer.from('hello world, not a png at all').toString('base64') } })).status, 400);
+  const big = Buffer.concat([a, Buffer.alloc(25 * 1024)]);
+  assert.ok([400, 413].includes((await call('PUT', '/v1/me/skin', { token: tok, body: { png: big.toString('base64') } })).status));
+  assert.equal((await call('PUT', '/v1/me/skin', { body: { png: a.toString('base64') } })).status, 401, 'signed in only');
+
+  let r = await call('PUT', '/v1/me/skin', { token: tok, body: { png: a.toString('base64'), variant: 'slim' } });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.deepEqual(r.data.skin, { hash: hashOf(a), slim: true });
+  assert.deepEqual((await call('GET', '/v1/me', { token: tok })).data.skin, { hash: hashOf(a), slim: true });
+
+  // anyone can fetch the picture by its hash (it never changes)
+  const res = await hub.fetch(new Request(`https://polar.test/v1/skins/${hashOf(a)}.png`));
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('Content-Type'), 'image/png');
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), a);
+  assert.equal((await skinStatus('/v1/skins/0123456789abcdef.png')), 404);
+
+  // other Polar players see it while the player is on Polar; offline profiles always wear it
+  await goOnline(hub, tok);
+  const alice = await signIn(call, mojang, ALICE);
+  r = await call('POST', '/v1/players', { token: alice, body: { uuids: [me] } });
+  assert.deepEqual(r.data.players[me].skin, { hash: hashOf(a), slim: true, replace: true });
+  // a Microsoft account's own skin wins when the game has one (replace: false)
+  await call('PUT', '/v1/me/skin', { token: alice, body: { png: b.toString('base64') } });
+  await goOnline(hub, alice);
+  r = await call('POST', '/v1/players', { token: tok, body: { uuids: [dash(ALICE.id)] } });
+  assert.deepEqual(r.data.players[dash(ALICE.id)].skin, { hash: hashOf(b), slim: false, replace: false });
+
+  // a new skin replaces the old one, and the old picture goes once nobody wears it
+  r = await call('PUT', '/v1/me/skin', { token: tok, body: { png: b.toString('base64') } });
+  assert.deepEqual(r.data.skin, { hash: hashOf(b), slim: false });
+  assert.equal((await skinStatus(`/v1/skins/${hashOf(a)}.png`)), 404);
+  assert.equal((await skinStatus(`/v1/skins/${hashOf(b)}.png`)), 200, 'still worn by Alice');
+
+  // taking it off
+  assert.deepEqual((await call('DELETE', '/v1/me/skin', { token: tok })).data, { skin: null });
+  assert.equal((await call('GET', '/v1/me', { token: tok })).data.skin, null);
+  assert.equal((await skinStatus(`/v1/skins/${hashOf(b)}.png`)), 200, 'Alice still has it');
+
+  // admins can see and remove a player's skin
+  const admin = 'admin-pass-123456';
+  assert.deepEqual((await call('GET', '/v1/admin/player?q=Alice', { admin })).data.skin, { hash: hashOf(b), slim: false });
+  r = await call('POST', '/v1/admin/skin/remove', { admin, body: { player: 'Alice' } });
+  assert.equal(r.data.skin, null);
+  assert.equal((await skinStatus(`/v1/skins/${hashOf(b)}.png`)), 404);
 });

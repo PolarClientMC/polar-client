@@ -2,6 +2,7 @@ package dev.polarclient.impl.mixin;
 
 import dev.polarclient.cosmetics.Cosmetics;
 import dev.polarclient.impl.PolarCosmeticsLayer;
+import dev.polarclient.impl.PolarSkins;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -22,6 +23,7 @@ public abstract class AvatarRendererMixin {
 
 	@Inject(method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V", at = @At("TAIL"))
 	private void polar$cape(AbstractClientPlayer entity, PlayerRenderState state, float partialTicks, CallbackInfo ci) {
+		state.skin = PolarSkins.apply(entity.getUUID(), state.skin);
 		Object tex = Cosmetics.capeTexture(entity.getUUID());
 		if (!(tex instanceof ResourceLocation id)) return;
 		PlayerSkin s = state.skin;

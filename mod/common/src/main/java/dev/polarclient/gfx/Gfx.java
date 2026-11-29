@@ -88,6 +88,14 @@ public interface Gfx {
 	/** A player's face (skin head with hat layer), size x size GUI units. */
 	void playerHead(UUID id, String name, float x, float y, float size);
 
+	/**
+	 * The player with this id as a small 3D model that looks toward the mouse: centred on cx, feet on feetY, about
+	 * {@code size} per block. False when they aren't in your world (then show their head instead).
+	 */
+	default boolean playerModel(UUID id, float cx, float feetY, int size, float mouseX, float mouseY) {
+		return false;
+	}
+
 	/** Blurs whatever is behind the screen (menu blur); may do nothing on versions without it. */
 	void blurBackground();
 }

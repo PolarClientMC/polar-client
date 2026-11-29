@@ -201,6 +201,17 @@ public final class McGfx implements Gfx {
 	}
 
 	@Override
+	public boolean playerModel(UUID id, float cx, float feetY, int size, float mouseX, float mouseY) {
+		Minecraft mc = mc();
+		if (id == null || mc.level == null) return false;
+		net.minecraft.world.entity.player.Player p = mc.level.getPlayerByUUID(id);
+		if (p == null) return false;
+		int x1 = Math.round(cx - size), x2 = Math.round(cx + size), y2 = Math.round(feetY), y1 = Math.round(feetY - size * 2.3f);
+		net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(g, x1, y1, x2, y2, size, 0.0625f, mouseX, mouseY, p);
+		return true;
+	}
+
+	@Override
 	public void playerHead(UUID id, String name, float x, float y, float size) {
 		if (id == null) return; // the game can't draw a head without an id
 		Object polar = dev.polarclient.cosmetics.Cosmetics.headTexture(id); // offline profiles: their Polar skin

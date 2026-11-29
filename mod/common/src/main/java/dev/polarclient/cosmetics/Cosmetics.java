@@ -449,6 +449,7 @@ public final class Cosmetics {
 				JsonObject ev = e.getAsJsonObject();
 				String type = str(ev, "type");
 				dev.polarclient.social.PolarSocial.onEvent(ev);
+				if (dev.polarclient.social.PolarSocial.fromMuted(ev)) continue; // muted: no chat line either
 				String from = ev.has("from") && ev.get("from").isJsonObject() ? str(ev.getAsJsonObject("from"), "name") : "A friend";
 				if ("invite".equals(type)) {
 					inviteServer = str(ev, "server");

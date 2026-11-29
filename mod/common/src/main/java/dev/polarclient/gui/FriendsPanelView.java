@@ -412,8 +412,8 @@ public class FriendsPanelView extends View {
 			Ui.textCentered(g, "Say hi to " + threadName, x + W / 2, listTop + 20, MUTED, Fonts.SMALL);
 			Ui.textCentered(g, "Messages work on any server.", x + W / 2, listTop + 31, DIM, Fonts.SMALL);
 		} else {
-			// newest at the bottom, just above the box
-			float y = inputY - 6 + scroll;
+			// newest at the bottom, just above the box (and above "... is typing")
+			float y = inputY - 6 + scroll - (PolarSocial.isTyping(thread) ? 10 : 0);
 			for (int i = msgs.size() - 1; i >= 0 && y > listTop - 40; i--) {
 				PolarSocial.Message m = msgs.get(i);
 				List<String> lines = wrap(m.text, Fonts.SMALL, 104);
@@ -429,6 +429,18 @@ public class FriendsPanelView extends View {
 			}
 		}
 		g.endScissor();
+		if (PolarSocial.isTyping(thread)) {
+			// "Frosty is typing" with three dots taking turns
+			String t = Fonts.ellipsize(threadName, Fonts.SMALL, (int) (W - 70)) + " is typing";
+			float tx = x + 9, ty = inputY - 8;
+			Ui.textMid(g, t, tx, ty, MUTED, Fonts.SMALL);
+			float dx = tx + Fonts.width(t, Fonts.SMALL) + 3;
+			long now = System.currentTimeMillis();
+			for (int i = 0; i < 3; i++) {
+				float a = 0.35f + 0.65f * (float) Math.max(0, Math.sin((now / 160.0) - i * 0.9));
+				Ui.circle(g, dx + i * 4, ty + 1, 1.1f, Theme.alpha(0xFF9CC9FF, a));
+			}
+		}
 	}
 
 	static List<String> wrap(String text, UiFont f, float w) {
@@ -638,7 +650,9 @@ public class FriendsPanelView extends View {
 	public boolean charTyped(char c) {
 		TextField f = active();
 		if (f != null && !f.focused() && c != ' ' && tab == 0) f.setFocused(true);
-		return f != null && f.focused() && f.charTyped(c);
+		boolean used = f != null && f.focused() && f.charTyped(c);
+		if (used && f == dm && thread != null) PolarSocial.typing(thread); // "you're typing", at most every 3 s
+		return used;
 	}
 
 	private void submit(TextField f) {

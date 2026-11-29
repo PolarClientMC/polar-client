@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /** A player's Polar profile card (P while looking at them, or a click on a name): who they are and what to do. */
 public class ProfileCardView extends View {
-	private static final float W = 230, H = 150;
+	private static final float W = 230, H = 162;
 	private static final int ACCENT = 0xFF5AD8FF, MUTED = 0xFF93A8C6, GOOD = 0xFF5FE3A1, WARN = 0xFFFFC15E, BAD = 0xFFFF6B6B;
 
 	private final String uuid, name;
@@ -28,6 +28,10 @@ public class ProfileCardView extends View {
 	private final long openedAt = System.currentTimeMillis();
 	private final List<float[]> hitRects = new ArrayList<float[]>();
 	private final List<Runnable> hitRuns = new ArrayList<Runnable>();
+	/** Picking a reason to report them. */
+	private boolean reporting;
+	private static final String[][] REASONS = {{"cheating", "Cheating"}, {"harassment", "Harassment or hate"}, {"spam", "Spam or ads"},
+			{"name-or-skin", "Bad name or skin"}, {"other", "Something else"}};
 
 	public ProfileCardView(Object parent, String uuid, String name) {
 		super(parent);
@@ -82,9 +86,11 @@ public class ProfileCardView extends View {
 		} catch (RuntimeException ignored) {
 			// by name only
 		}
-		// the face, big, on a soft ice disc
+		// in your world: them in 3D (with their skin and cosmetics), looking at the mouse; else the face, big
 		Ui.circle(g, x + 40, y + 46, 30, 0x221E5B95);
-		g.playerHead(id != null ? id : FriendsPanelView.headId(null, shown), shown, x + 16, y + 22, 48);
+		if (id == null || !g.playerModel(id, x + 40, y + 78, 26, mx, my)) {
+			g.playerHead(id != null ? id : FriendsPanelView.headId(null, shown), shown, x + 16, y + 22, 48);
+		}
 		float tx = x + 80;
 		Ui.textMid(g, Fonts.ellipsize(shown == null ? "Player" : shown, Fonts.LARGE, (int) (W - 96)), tx, y + 20, 0xFFFFFFFF, Fonts.LARGE);
 		boolean ch = Ui.inside(mx, my, x + W - 20, y + 6, 14, 14);
@@ -139,7 +145,29 @@ public class ProfileCardView extends View {
 		boolean me = profile.has("me") && profile.get("me").isJsonPrimitive() && profile.get("me").getAsBoolean();
 		String friend = s(profile, "friend");
 		final String theirId = s(profile, "uuid");
-		float by = y + H - 30, bw3 = (W - 36) / 3f;
+		float by = y + H - 42, bw3 = (W - 36) / 3f;
+		if (!me && !theirId.isEmpty()) {
+			// quiet links: Mute (their messages and invites don't reach you) and Report (to Polar staff)
+			final boolean muted = PolarSocial.muted(theirId);
+			float ly2 = y + H - 11;
+			String ml = muted ? "Unmute" : "Mute", rl = "Report";
+			float rw = Fonts.width(rl, Fonts.SMALL), mw = Fonts.width(ml, Fonts.SMALL);
+			float rx = x + W - 12 - rw, mxl = rx - 12 - mw;
+			boolean mh = Ui.inside(mx, my, mxl - 2, ly2 - 6, mw + 4, 12), rh = Ui.inside(mx, my, rx - 2, ly2 - 6, rw + 4, 12);
+			Ui.textMid(g, ml, mxl, ly2, mh ? 0xFFFFFFFF : 0xFF7C8DA6, Fonts.SMALL);
+			Ui.textMid(g, rl, rx, ly2, rh ? 0xFFFF8F8F : 0xFF7C8DA6, Fonts.SMALL);
+			hit(mxl - 2, ly2 - 6, mw + 4, 12, () -> {
+				PolarSocial.setMuted(theirId, !muted);
+				dev.polarclient.social.SocialToasts.show(dev.polarclient.social.SocialToasts.Kind.INFO, s(profile, "name"),
+						muted ? "is unmuted" : "is muted: their messages and invites won't reach you", null);
+			});
+			hit(rx - 2, ly2 - 6, rw + 4, 12, () -> reporting = true);
+			if (muted) Ui.textMid(g, "Muted", x + 16, ly2, 0xFFFFC15E, Fonts.SMALL);
+		}
+		if (reporting && !me) {
+			reportPicker(g, x, y, mx, my, theirId);
+			return;
+		}
 		if (me) {
 			button(g, "Open wardrobe", x + 12, by, W - 24, mx, my, true, () -> p().open(new WardrobeView(p().currentScreen())));
 		} else if ("friends".equals(friend)) {
@@ -173,6 +201,40 @@ public class ProfileCardView extends View {
 				profile.addProperty("friend", "in".equals(friend) ? "friends" : "out");
 			});
 		}
+	}
+
+	/** Over the bottom of the card: why are you reporting them? Sends it to Polar staff. */
+	private void reportPicker(Gfx g, float x, float y, int mx, int my, final String theirId) {
+		float py = y + 80;
+		Ui.rect(g, x + 6, py - 4, W - 12, H - 80, 6, 0xF5091328);
+		Ui.textMid(g, "Report " + s(profile, "name") + " for", x + 14, py + 4, 0xFFFFFFFF, Fonts.BOLD);
+		float bw = (W - 34) / 2f, bh = 16;
+		for (int i = 0; i < REASONS.length; i++) {
+			final String reason = REASONS[i][0];
+			float bx = x + 12 + (i % 2) * (bw + 10), byy = py + 12 + (i / 2) * (bh + 4);
+			boolean hv = Ui.inside(mx, my, bx, byy, bw, bh);
+			Ui.rect(g, bx, byy, bw, bh, 3, hv ? 0xE0532434 : 0xD00C1A38);
+			Ui.ring(g, bx, byy, bw, bh, 3, 0x80FF8F8F, 1f);
+			Ui.textCentered(g, Fonts.ellipsize(REASONS[i][1], Fonts.SMALL, (int) (bw - 6)), bx + bw / 2, byy + bh / 2, 0xFFFFFFFF, Fonts.SMALL);
+			hit(bx, byy, bw, bh, () -> sendReport(theirId, reason));
+		}
+		float cx = x + 12 + (bw + 10), cy = py + 12 + 2 * (bh + 4);
+		boolean ch = Ui.inside(mx, my, cx, cy, bw, bh);
+		Ui.textCentered(g, "Cancel", cx + bw / 2, cy + bh / 2, ch ? 0xFFFFFFFF : MUTED, Fonts.SMALL);
+		hit(cx, cy, bw, bh, () -> reporting = false);
+	}
+
+	private void sendReport(String theirId, String reason) {
+		reporting = false;
+		JsonObject b = new JsonObject();
+		b.addProperty("uuid", theirId);
+		b.addProperty("name", s(profile, "name"));
+		b.addProperty("reason", reason);
+		String server = p().serverAddress();
+		if (server != null && !p().hideServerAddresses()) b.addProperty("server", server);
+		PolarSocial.call("POST", "/v1/report", b, r -> dev.polarclient.social.SocialToasts.show(dev.polarclient.social.SocialToasts.Kind.INFO,
+				r == null ? "Report not sent" : "Report sent",
+				r == null ? "Try again in a moment" : s(r, "message").isEmpty() ? "Polar staff will look at it" : s(r, "message"), null));
 	}
 
 	private JsonObject activeTag() {

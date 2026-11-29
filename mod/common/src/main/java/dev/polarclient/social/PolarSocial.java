@@ -154,9 +154,88 @@ public final class PolarSocial {
 		});
 	}
 
+	// ------------------------------------------------------------------ typing and muting
+
+	private static final Map<String, Long> TYPING = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+	private static long lastTypingSent;
+	private static String lastTypingTo;
+
+	/** You're typing to this friend: tells them, at most every 3 seconds. */
+	public static void typing(String uuid) {
+		if (uuid == null) return;
+		long now = System.currentTimeMillis();
+		if (uuid.equals(lastTypingTo) && now - lastTypingSent < 3000) return;
+		lastTypingTo = uuid;
+		lastTypingSent = now;
+		JsonObject b = new JsonObject();
+		b.addProperty("uuid", uuid);
+		call("POST", "/v1/social/typing", b, r -> { });
+	}
+
+	/** Whether this friend is typing to you now (seen in the last 5 seconds). */
+	public static boolean isTyping(String uuid) {
+		Long at = uuid == null ? null : TYPING.get(uuid);
+		return at != null && System.currentTimeMillis() - at < 5000;
+	}
+
+	private static java.util.Set<String> muted;
+
+	private static java.nio.file.Path mutedFile() {
+		return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("polarclient-muted.json");
+	}
+
+	/** Players you muted: their messages, invites and party invites don't reach you. Kept on this device. */
+	public static synchronized boolean muted(String uuid) {
+		if (uuid == null || uuid.isEmpty()) return false;
+		if (muted == null) {
+			muted = new java.util.HashSet<String>();
+			try {
+				java.nio.file.Path f = mutedFile();
+				if (java.nio.file.Files.exists(f)) {
+					JsonElement e = new com.google.gson.JsonParser().parse(new String(java.nio.file.Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8));
+					if (e.isJsonArray()) for (JsonElement x : e.getAsJsonArray()) if (x.isJsonPrimitive()) muted.add(x.getAsString());
+				}
+			} catch (Exception ignored) {
+				// none
+			}
+		}
+		return muted.contains(uuid);
+	}
+
+	public static synchronized void setMuted(String uuid, boolean on) {
+		if (uuid == null || uuid.isEmpty()) return;
+		muted(uuid); // loads the list
+		if (on) muted.add(uuid);
+		else muted.remove(uuid);
+		JsonArray a = new JsonArray();
+		for (String u : muted) a.add(new com.google.gson.JsonPrimitive(u));
+		try {
+			java.nio.file.Files.write(mutedFile(), a.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		} catch (Exception e) {
+			dev.polarclient.Log.error("Couldn't save the muted players", e);
+		}
+	}
+
+	private static String fromUuid(JsonObject ev) {
+		return ev.has("from") && ev.get("from").isJsonObject() ? str(ev.getAsJsonObject("from"), "uuid") : "";
+	}
+
+	/** Whether a live event comes from someone you muted (it's dropped then). */
+	public static boolean fromMuted(JsonObject ev) {
+		return muted(fromUuid(ev));
+	}
+
 	/** A Polar server message the launcher passed on ({@code coins}, {@code friends}). */
 	public static void onEvent(JsonObject ev) {
 		String type = ev.has("type") ? ev.get("type").getAsString() : "";
+		if (("dm".equals(type) || "typing".equals(type) || "invite".equals(type) || ("party".equals(type) && "invite".equals(str(ev, "event"))))
+				&& fromMuted(ev)) return;
+		if ("typing".equals(type)) {
+			String u = fromUuid(ev);
+			if (!u.isEmpty()) TYPING.put(u, System.currentTimeMillis());
+			return;
+		}
+		if ("dm".equals(type)) TYPING.remove(fromUuid(ev)); // their message arrived: no longer typing
 		if ("coins".equals(type) && ev.has("coins")) setCoins(ev.get("coins").getAsInt());
 		else if ("friends".equals(type)) nextFriends = 0;
 		else if ("dm".equals(type)) {

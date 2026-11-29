@@ -435,7 +435,7 @@ public final class PolarDirect {
 			ev.addProperty("type", "coins");
 			ev.addProperty("coins", msg.has("coins") ? msg.get("coins").getAsInt() : 0);
 			msg = ev;
-		} else if (!"invite".equals(type) && !"friends".equals(type) && !"dm".equals(type) && !"party".equals(type)) {
+		} else if (!"invite".equals(type) && !"friends".equals(type) && !"dm".equals(type) && !"party".equals(type) && !"typing".equals(type)) {
 			return;
 		}
 		synchronized (EVENTS) {

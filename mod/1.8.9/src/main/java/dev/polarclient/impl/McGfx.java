@@ -336,6 +336,19 @@ public final class McGfx implements Gfx {
 	}
 
 	@Override
+	public boolean playerModel(UUID id, float cx, float feetY, int size, float mouseX, float mouseY) {
+		MinecraftClient mc = mc();
+		if (id == null || mc.world == null) return false;
+		net.minecraft.entity.player.PlayerEntity p = mc.world.getPlayerByUuid(id);
+		if (p == null) return false;
+		flush();
+		// like the inventory: the look direction is the mouse relative to the eyes
+		net.minecraft.client.gui.screen.ingame.SurvivalInventoryScreen.renderEntity(Math.round(cx), Math.round(feetY), size,
+			cx - mouseX, feetY - size * 1.6f - mouseY, p);
+		return true;
+	}
+
+	@Override
 	public void playerHead(UUID id, String name, float x, float y, float size) {
 		if (id == null) return; // the game can't draw a head without an id
 		Object polar = dev.polarclient.cosmetics.Cosmetics.headTexture(id); // offline profiles: their Polar skin

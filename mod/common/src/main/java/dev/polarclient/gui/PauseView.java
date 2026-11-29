@@ -224,16 +224,27 @@ public class PauseView extends View {
 		y += BH + 16;
 
 		// quick tiles
-		String[][] tiles = {{Icon.DASHBOARD, "Edit HUD"}, {Icon.CHECKROOM, "Wardrobe"}, {Icon.CAMERA, "Screenshots"}};
+		// {icon, label, short label for a narrow tile}
+		String[][] tiles = {{Icon.DASHBOARD, "Edit HUD", "HUD"}, {Icon.CHECKROOM, "Wardrobe", "Outfit"},
+				{Icon.CAMERA, "Screenshots", "Shots"}, {Icon.GROUPS, "Friends", "Friends"}};
 		int n = tiles.length;
 		float tw = (LW - GAP * (n - 1)) / n, th = 40;
+		int online = dev.polarclient.social.PolarSocial.onlineFriends();
 		for (int i = 0; i < n; i++) {
 			float x = lx + i * (tw + GAP);
 			float hv = hov("tile" + i, mx, my, x, y, tw, th);
 			glassPanel(g, x, y, tw, th, 7, 0.6f + 0.2f * hv);
 			if (hv > 0.01f) Ui.ring(g, x, y, tw, th, 7, Theme.alpha(0xFFCFE9FF, 0.6f * hv), 1.2f);
 			Ui.icon(g, tiles[i][0], x + tw / 2, y + 15 - 1.5f * hv, 0xFFFFFFFF, Fonts.ICON_M);
-			Ui.textCentered(g, tiles[i][1], x + tw / 2, y + 30, 0xFFDCE8FA, Fonts.SMALL);
+			String label = Fonts.width(tiles[i][1], Fonts.SMALL) > tw - 6 ? tiles[i][2] : tiles[i][1];
+			Ui.textCentered(g, label, x + tw / 2, y + 30, 0xFFDCE8FA, Fonts.SMALL);
+			if (i == 3 && online > 0) {
+				// green badge: friends online
+				String c = online > 99 ? "99+" : String.valueOf(online);
+				float bw = Math.max(11, Fonts.width(c, Fonts.SMALL) + 6);
+				Ui.rect(g, x + tw - bw - 3, y + 3, bw, 11, 5.5f, 0xFF3DDC84);
+				Ui.textCentered(g, c, x + tw - bw / 2 - 3, y + 8.5f, 0xFF04210F, Fonts.SMALL);
+			}
 			final int idx = i;
 			hits.add(new Hit(x, y, tw, th, () -> tile(idx, me)));
 		}
@@ -256,6 +267,7 @@ public class PauseView extends View {
 	private void tile(int i, Object me) {
 		if (i == 0) p().open(new HudEditorView(me));
 		else if (i == 1) p().open(new WardrobeView(me));
+		else if (i == 3) p().open(new FriendsPanelView(me));
 		else {
 			try {
 				OsOpen.folder(FabricLoader.getInstance().getGameDir().resolve("screenshots").toFile());

@@ -115,6 +115,8 @@ public final class Cosmetics {
 	private static final Map<String, Long> ASKED = new ConcurrentHashMap<>();
 	private static final Map<String, Asset> ASSETS = new ConcurrentHashMap<>();
 	private static final Map<String, Skin> SKINS = new ConcurrentHashMap<>();
+	/** Players whose look a Polar menu wants (for their head), asked for outside a world. */
+	private static final java.util.Set<String> WANTED = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 	private static final Map<String, Fx> FX = new HashMap<>();
 	private static long nextState, nextLookup, nextEvents;
 	private static volatile boolean stateBusy, lookupBusy, eventsBusy;
@@ -160,15 +162,24 @@ public final class Cosmetics {
 			eventsBusy = true;
 			IO.execute(Cosmetics::pollEvents);
 		}
-		if (on() && !p.inWorld() && p.userId() != null && now >= nextLookup && !lookupBusy) {
-			// your own look outside a world too, so Polar's menus (title screen card, friends) show your Polar skin
-			final String me = p.userId().toString();
-			Long at = ASKED.get(me);
-			if (at == null || now - at > LOOK_TTL) {
-				ASKED.put(me, now);
+		if (on() && !p.inWorld() && now >= nextLookup && !lookupBusy) {
+			// outside a world: your own look and the heads Polar's menus asked for (friends list, profile cards), so
+			// they show Polar skins too
+			List<String> ask = new ArrayList<>();
+			if (p.userId() != null) WANTED.add(p.userId().toString());
+			for (Iterator<String> it = WANTED.iterator(); it.hasNext() && ask.size() < 50; ) {
+				String id = it.next();
+				it.remove();
+				Long at = ASKED.get(id);
+				if (at == null || now - at > LOOK_TTL) {
+					ASKED.put(id, now);
+					ask.add(id);
+				}
+			}
+			if (!ask.isEmpty()) {
 				nextLookup = now + LOOKUP_EVERY;
 				lookupBusy = true;
-				IO.execute(() -> lookup(Collections.singletonList(me)));
+				IO.execute(() -> lookup(ask));
 			}
 		}
 		if (!on() || !p.inWorld()) return;
@@ -637,6 +648,7 @@ public final class Cosmetics {
 		PolarCosmeticsModule m = module();
 		if (uuid == null || !signedIn || m == null || !m.isEnabled()) return null;
 		Look l = LOOKS.get(uuid.toString());
+		if (l == null && WANTED.size() < 200) WANTED.add(uuid.toString()); // looked up on the next tick outside a world
 		if (l == null || l.skin == null || !l.skinReplace) return null;
 		Skin sk = SKINS.get(l.skin);
 		if (sk == null || !sk.ready || sk.pixels == null || sk.pixels.length < 64 * 16) return null;

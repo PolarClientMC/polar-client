@@ -61,11 +61,14 @@ public abstract class ChatComponentMixin {
 		polar$last = allMessages.isEmpty() ? null : allMessages.get(0);
 	}
 
-	/** The per-line chat background (the first colour made in that drawing step). */
-	@Redirect(method = "lambda$render$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;color(FI)I", ordinal = 0), require = 0)
+	/**
+	 * The per-line chat background. Minecraft draws chat in two steps (lambdas with no Mojang name, so their
+	 * Fabric names are used); both make colours with ARGB.color, and the background is the only black one.
+	 */
+	@Redirect(method = {"method_71991", "method_71992"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ARGB;color(FI)I"), require = 0)
 	private int polar$background(float alpha, int color) {
 		int vanilla = ARGB.color(alpha, color);
-		if (!ChatHooks.customBackground()) return vanilla;
+		if ((color & 0xFFFFFF) != 0 || !ChatHooks.customBackground()) return vanilla;
 		return ChatHooks.background(vanilla, Minecraft.getInstance().options.textBackgroundOpacity().get().floatValue() * 255f);
 	}
 }

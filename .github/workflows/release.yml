@@ -58,7 +58,8 @@ jobs:
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
-      - run: ./gradlew build
+      # the mod shows this version on the title screen (gradle.properties keeps 1.0.0 for local builds)
+      - run: ./gradlew build -Pmod_version=${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@v7
         with:
           name: polarclient-mod-${{ matrix.minecraft }}

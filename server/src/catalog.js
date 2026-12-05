@@ -208,6 +208,12 @@ export default {
    "collection": "vexcraft"
   },
   {
+   "id": "cape_winkkk",
+   "name": "Winkkk ;)",
+   "type": "cape",
+   "collection": "cute"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "type": "wings",

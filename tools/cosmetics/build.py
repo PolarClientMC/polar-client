@@ -30,6 +30,8 @@ vexcraft.register()  # VexCraft's set (partner server, code only): crystal wings
 shardhost.register()  # Shard Hosting's set (partner, code only): their crystal cape, wings, a floating crown, a trail and an orbit
 import winkcape  # noqa: E402
 capes.ITEMS.append(winkcape.CAPE)  # ᴡιикк~ (Winkkk)  a winking husky in glasses (from a photo)
+import freecapes  # noqa: E402
+capes.ITEMS.extend(freecapes.SHIP)  # free cape week: players' photo capes (code-only)
 
 KINDS = [('cape', capes), ('wings', wings), ('head', heads), ('back', backs), ('aura', auras)]
 COLLECTIONS = [

@@ -221,6 +221,13 @@ export default {
    "collection": "cute"
   },
   {
+   "id": "cape_peace",
+   "name": "Peace & Smiles",
+   "type": "cape",
+   "special": true,
+   "collection": "cute"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "type": "wings",

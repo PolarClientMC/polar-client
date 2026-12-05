@@ -153,7 +153,8 @@ function buildLaunchCommand(opts) {
   // slider instead). If your own JVM arguments pick a collector, the defaults' collector flags step aside: two
   // collectors on one command line stop Java from starting.
   const ownGc = extra.some((a) => PICKS_GC.test(a));
-  const defaults = profileArgs['default-user-jvm'] || smoothJvmDefaults(Number(opts.javaMajor) || 8, memory);
+  const mojang = profileArgs['default-user-jvm'];
+  const defaults = Array.isArray(mojang) && mojang.length ? mojang : smoothJvmDefaults(Number(opts.javaMajor) || 8, memory);
   const userDefaults = processArgs(defaults, { env, features, vars })
     .filter((a) => !/^-Xm[sx]/.test(a))
     .filter((a) => !ownGc || !(PICKS_GC.test(a) || GC_TUNING.test(a)));

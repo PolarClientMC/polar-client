@@ -857,11 +857,12 @@ public final class McPlatform extends Platform {
 		List<UUID> out = new ArrayList<>();
 		if (mc.level == null) return out;
 		for (net.minecraft.world.entity.player.Player pl : mc.level.players()) out.add(pl.getUUID());
+		java.util.Set<UUID> seen = new java.util.HashSet<UUID>(out);
 		ClientPacketListener connection = mc.getConnection();
 		if (connection != null) {
 			for (net.minecraft.client.multiplayer.PlayerInfo info : connection.getListedOnlinePlayers()) {
 				UUID id = info.getProfile().id();
-				if (id != null && !out.contains(id)) out.add(id);
+				if (id != null && seen.add(id)) out.add(id);
 			}
 		}
 		return out;

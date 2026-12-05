@@ -109,6 +109,23 @@ test('launch command for macOS adds -XstartOnFirstThread and skips custom size w
   assert.ok(args[args.indexOf('-cp') + 1].includes(':'));
 });
 
+test('a modded version without Mojang\'s JVM flags still gets Polar\'s smooth GC flags (it used to get none)', () => {
+  // 1.21.11-style vanilla profile: no "default-user-jvm"; merged with Fabric the way the launcher does it
+  const plain = { ...vanilla, arguments: { ...vanilla.arguments } };
+  delete plain.arguments['default-user-jvm'];
+  const merged = mergeProfiles(plain, fabric);
+  assert.equal(merged.arguments['default-user-jvm'], undefined);
+  const dirs = { game: 'g', assets: 'a', libraries: 'l', natives: 'n', clientJar: 'c.jar' };
+  const account = { name: 'x', uuid: 'u', mcToken: 't' };
+  const env = { os: 'windows', arch: 'x86_64', osVersion: '10.0.22631' };
+  const args = buildLaunchCommand({ profile: merged, env, java: 'java', javaMajor: 21, libraries: resolveLibraries(merged, env), dirs, account, settings: { memoryGb: 8 } }).args;
+  assert.ok(args.includes('-XX:+UseZGC') && args.includes('-XX:+ZGenerational'), 'Java 21, 8 GB: generational ZGC');
+  // an empty list from an older merge counts as none too
+  const empty = { ...merged, arguments: { ...merged.arguments, 'default-user-jvm': [] } };
+  const g1 = buildLaunchCommand({ profile: empty, env, java: 'java', javaMajor: 8, libraries: resolveLibraries(empty, env), dirs, account, settings: { memoryGb: 4 } }).args;
+  assert.ok(g1.includes('-XX:+UseG1GC') && g1.includes('-XX:MaxGCPauseMillis=50'), 'Java 8: tuned G1');
+});
+
 test('JVM defaults: Polar picks smooth GC flags for versions without Mojang\'s own', () => {
   // a 1.21-style profile: no "default-user-jvm" in its arguments
   const merged = mergeProfiles(vanilla, fabric);

@@ -230,6 +230,7 @@ function setPage(name) {
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${name}`));
   $('page-' + name).scrollTop = 0;
   document.querySelector('.pages').scrollTop = 0;
+  if (name === 'console') scheduleLog();
   if (name === 'servers') { renderServers(); pingAll(); }
   if (name === 'cosmetics') openCosmetics();
   else stopWardrobe();
@@ -275,6 +276,12 @@ hero.addEventListener('mousemove', (e) => {
 });
 hero.addEventListener('mouseleave', () => hero.querySelectorAll('.hero-layer').forEach((l) => { l.style.transform = ''; }));
 
+/** The game is running and the launcher isn't the window in front: animations pause so they don't take CPU from the game. */
+function gameInBackground() {
+  return Boolean(state.running) && !document.hasFocus();
+}
+window.polarGameInBackground = gameInBackground;
+
 const snow = (() => {
   const canvas = $('snow');
   const ctx = canvas.getContext('2d');
@@ -293,12 +300,21 @@ const snow = (() => {
     canvas.height = Math.max(1, Math.round(r.height));
     flakes = Array.from({ length: Math.round(canvas.width / 9) }, () => { const f = {}; reset(f, true); return f; });
   };
+  let drawn = true;
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    const visible = on && !document.hidden && $('page-home').classList.contains('active');
+    const visible = on && !document.hidden && $('page-home').classList.contains('active') && !gameInBackground();
+    if (!visible) {
+      // nothing to draw: clear once, then check twice a second instead of every frame (the game gets the CPU)
+      if (drawn) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawn = false;
+      setTimeout(() => requestAnimationFrame(frame), 500);
+      return;
+    }
+    drawn = true;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (visible) {
+    {
       for (const f of flakes) {
         f.y += (14 + f.z * f.z * 60) * dt;
         f.x += (Math.sin(now / 1000 * (0.6 + f.z) + f.p) * (6 + f.z * 14) - 5) * dt;
@@ -1964,21 +1980,42 @@ function bindSettings() {
 // ---------------------------------------------------------------- console
 const consoleEl = $('console');
 let logLines = 0;
-polar.on('game:log', (line) => {
+// the game's log arrives a line at a time, sometimes hundreds a second: collect the lines and add them in one go a
+// few times a second, and only while the Console is open (adding and scrolling per line kept the PC busy mid-game)
+let pendingLog = [];
+let logTimer = null;
+function flushLog() {
+  logTimer = null;
+  if (!pendingLog.length || !$('page-console').classList.contains('active') || document.hidden) return;
+  const lines = pendingLog.length > 4000 ? pendingLog.slice(-4000) : pendingLog;
+  pendingLog = [];
   const atBottom = consoleEl.scrollHeight - consoleEl.scrollTop - consoleEl.clientHeight < 40;
-  const span = document.createElement('span');
-  if (line.startsWith('[launcher]')) span.className = 'launcher';
-  else if (/\b(ERROR|FATAL)\b|Exception/.test(line)) span.className = 'error';
-  else if (/\bWARN\b/.test(line)) span.className = 'warn';
-  span.textContent = `${line}\n`;
-  consoleEl.appendChild(span);
-  if (++logLines > 4000) {
+  const frag = document.createDocumentFragment();
+  for (const line of lines) {
+    const span = document.createElement('span');
+    if (line.startsWith('[launcher]')) span.className = 'launcher';
+    else if (/\b(ERROR|FATAL)\b|Exception/.test(line)) span.className = 'error';
+    else if (/\bWARN\b/.test(line)) span.className = 'warn';
+    span.textContent = `${line}\n`;
+    frag.appendChild(span);
+  }
+  consoleEl.appendChild(frag);
+  logLines += lines.length;
+  while (logLines > 4000 && consoleEl.firstChild) {
     consoleEl.removeChild(consoleEl.firstChild);
     logLines--;
   }
   if (atBottom) consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+function scheduleLog() {
+  if (!logTimer) logTimer = setTimeout(flushLog, 250);
+}
+polar.on('game:log', (line) => {
+  pendingLog.push(String(line));
+  if (pendingLog.length > 6000) pendingLog.splice(0, pendingLog.length - 4000);
+  scheduleLog();
 });
-$('clearLog').addEventListener('click', () => { consoleEl.textContent = ''; logLines = 0; });
+$('clearLog').addEventListener('click', () => { pendingLog = []; consoleEl.textContent = ''; logLines = 0; });
 $('copyLog').addEventListener('click', async () => {
   await navigator.clipboard.writeText(consoleEl.textContent);
   toast('Console copied.');

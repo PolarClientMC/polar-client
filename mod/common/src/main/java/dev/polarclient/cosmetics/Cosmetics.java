@@ -41,6 +41,21 @@ public final class Cosmetics {
 		t.setDaemon(true);
 		return t;
 	});
+	/** Downloads and decodes cosmetics, apart from the lookups, at low priority so it never competes with the game. */
+	private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "Polar Cosmetics Loader");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
+	});
+	/** At most this many cosmetic textures are made per frame; the rest wait for the next frames. */
+	private static final int UPLOADS_PER_FRAME = 2;
+	/** Textures of cosmetics nobody has drawn for this long are freed (made again if they come back). */
+	private static final long UNUSED_AFTER = 60000;
+	private static final java.util.Set<String> QUEUED = ConcurrentHashMap.newKeySet();
+	private static final java.util.Set<Asset> LIVE = ConcurrentHashMap.newKeySet();
+	private static long budgetAt, nextSweep;
+	private static int budget;
 
 	/** What a player wears: slot -> item id and colour. */
 	static final class Look {
@@ -73,8 +88,11 @@ public final class Cosmetics {
 		Aura.Settings aura;
 		int w, h, frames = 1, frameTime = 100;
 		int[][] pixels, glowPixels;
-		Object texture, glowTexture;
-		int uploaded = -1;
+		/** One game texture per animation frame, each uploaded once (re-uploading a frame every few frames caused hitches). */
+		Object[] textures, glowTextures;
+		/** The frame drawn last (its glow goes with it); when its textures were last used. */
+		int shown;
+		volatile long usedAt;
 		/** Wings only: particles that drift off the wings (the same rules as auras). */
 		Aura.Settings trail;
 		int trailW, trailH;
@@ -156,6 +174,7 @@ public final class Cosmetics {
 			IO.execute(Cosmetics::refreshState);
 		}
 		while (p.consumePolarKey(PolarKey.JOIN_INVITE)) joinInvite();
+		sweep(p, now);
 		if (!signedIn) return;
 		if (now >= nextEvents && !eventsBusy) {
 			nextEvents = now + EVENTS_EVERY;
@@ -286,7 +305,6 @@ public final class Cosmetics {
 						if (it == null) continue;
 						look.items.put(s.getKey(), id);
 						look.colors.put(s.getKey(), slot.has("color") ? parseColor(str(slot, "color")) : it.defaultColor);
-						load(it);
 					}
 				}
 				LOOKS.put(u, look);
@@ -557,8 +575,7 @@ public final class Cosmetics {
 			if (it == null) continue;
 			look.items.put(e.getKey(), it.id);
 			look.colors.put(e.getKey(), it.defaultColor);
-			final Item fit = it;
-			if (!ASSETS.containsKey(it.id)) IO.execute(() -> load(fit));
+			requestLoad(it.id);
 		}
 		UUID me = Platform.get() == null ? null : Platform.get().userId();
 		Look mine = me == null ? null : LOOKS.get(me.toString());
@@ -583,7 +600,15 @@ public final class Cosmetics {
 		String id = look.items.get(slot);
 		if (id == null) return null;
 		Asset a = ASSETS.get(id);
+		if (a == null) requestLoad(id); // the first time someone wearing it is drawn
 		return a != null && a.ready ? a : null;
+	}
+
+	/** Downloads and decodes an item in the background, once. */
+	private static void requestLoad(String id) {
+		Map<String, Item> c = catalog;
+		final Item it = c == null ? null : c.get(id);
+		if (it != null && !ASSETS.containsKey(id) && QUEUED.add(id)) LOADER.execute(() -> load(it));
 	}
 
 	/** Whether the Polar badge goes next to this player's name. */
@@ -747,7 +772,8 @@ public final class Cosmetics {
 			Object tex = texture(a, slot);
 			if (tex == null) continue;
 			RenderBatch base = new RenderBatch(tex, a.model.translucent ? RenderBatch.TRANSLUCENT : RenderBatch.CUTOUT);
-			RenderBatch glow = a.glowTexture != null ? new RenderBatch(a.glowTexture, RenderBatch.GLOW) : null;
+			Object glowTex = glowTexture(a);
+			RenderBatch glow = glowTex != null ? new RenderBatch(glowTex, RenderBatch.GLOW) : null;
 			Integer c = l.colors.get(slot);
 			CosmeticModel.Motion motion = CosmeticModel.Motion.NONE;
 			float slotDt = dt, slotMoving = moving;
@@ -920,21 +946,76 @@ public final class Cosmetics {
 		}
 	}
 
-	/** The game texture for an asset, made on first use; animated ones get the current frame uploaded. */
+	/**
+	 * The game texture for an asset's current animation frame. Every frame gets its own texture, made the first time
+	 * it's needed and never uploaded again; only a couple are made per frame across all players, so a crowd of animated
+	 * capes and wings coming into view can't stall a frame. Until a frame is ready the nearest ready one is shown.
+	 */
 	private static Object texture(Asset a, String kind) {
 		Platform p = Platform.get();
 		if (p == null || a.pixels == null) return null;
-		if (a.texture == null) {
-			a.texture = p.createTexture("cosmetic_" + kind, a.w, a.h);
-			if (a.glowPixels != null) a.glowTexture = p.createTexture("cosmetic_glow", a.w, a.h);
+		long now = System.currentTimeMillis();
+		a.usedAt = now;
+		int n = Math.max(1, Math.min(a.frames, a.pixels.length));
+		if (a.textures == null || a.textures.length != n) {
+			a.textures = new Object[n];
+			a.glowTextures = a.glowPixels != null ? new Object[n] : null;
+			LIVE.add(a);
 		}
-		int frame = a.frames > 1 ? (int) ((System.currentTimeMillis() / a.frameTime) % a.frames) : 0;
-		if (frame != a.uploaded) {
-			a.uploaded = frame;
-			p.uploadTexture(a.texture, a.pixels[frame]);
-			if (a.glowTexture != null) p.uploadTexture(a.glowTexture, a.glowPixels[frame]);
+		int want = n > 1 ? (int) ((now / a.frameTime) % n) : 0;
+		if (a.textures[want] == null && spend()) {
+			Object t = p.createTexture("cosmetic_" + kind, a.w, a.h);
+			p.uploadTexture(t, a.pixels[want]);
+			if (a.glowTextures != null && want < a.glowPixels.length) {
+				Object g = p.createTexture("cosmetic_glow", a.w, a.h);
+				p.uploadTexture(g, a.glowPixels[want]);
+				a.glowTextures[want] = g;
+			}
+			a.textures[want] = t;
 		}
-		return a.texture;
+		for (int i = 0; i < n; i++) {
+			int f = (want - i + n) % n; // the wanted frame, else the ones before it
+			if (a.textures[f] != null) {
+				a.shown = f;
+				return a.textures[f];
+			}
+		}
+		return null;
+	}
+
+	/** The glow texture going with the frame {@link #texture} gave last, or null. */
+	private static Object glowTexture(Asset a) {
+		Object[] g = a.glowTextures;
+		return g == null || a.shown >= g.length ? null : g[a.shown];
+	}
+
+	/** Whether another texture may be made this frame (about one frame = 8 ms). */
+	private static boolean spend() {
+		long t = System.nanoTime();
+		if (t - budgetAt > 8_000_000L) {
+			budgetAt = t;
+			budget = UPLOADS_PER_FRAME;
+		}
+		if (budget <= 0) return false;
+		budget--;
+		return true;
+	}
+
+	/** Frees the textures of cosmetics nobody has drawn for a minute (the game thread). */
+	private static void sweep(Platform p, long now) {
+		if (now < nextSweep) return;
+		nextSweep = now + 10000;
+		for (Iterator<Asset> it = LIVE.iterator(); it.hasNext(); ) {
+			Asset a = it.next();
+			if (now - a.usedAt < UNUSED_AFTER) continue;
+			Object[] t = a.textures, g = a.glowTextures;
+			a.textures = null;
+			a.glowTextures = null;
+			a.shown = 0;
+			it.remove();
+			if (t != null) for (Object o : t) if (o != null) p.destroyTexture(o);
+			if (g != null) for (Object o : g) if (o != null) p.destroyTexture(o);
+		}
 	}
 
 	private static boolean loggedFailure;

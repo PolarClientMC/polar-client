@@ -573,6 +573,12 @@
 
     function frame(ts) {
       if (!state.running) return;
+      if (window.polarGameInBackground && window.polarGameInBackground()) {
+        // the game is being played: hold still and check again in a moment
+        state.last = 0;
+        setTimeout(() => requestAnimationFrame(frame), 500);
+        return;
+      }
       const dt = state.last ? Math.min(0.1, (ts - state.last) / 1000) : 1 / 60;
       state.last = ts;
       if (state.autoRotate && !dragging) state.yaw += state.autoRotate * dt;

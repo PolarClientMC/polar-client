@@ -68,6 +68,9 @@ function mergeProfiles(parent, child) {
     libraries.push(lib);
   }
   const args = (side) => [...((parent.arguments || {})[side] || []), ...((child.arguments || {})[side] || [])];
+  // Mojang's suggested JVM flags, only when the version has them: an empty list here used to stand in for "none", so
+  // every modded 1.21.x / 1.16.5 / 1.8.9 game started without Polar's smooth garbage-collector flags (lag spikes)
+  const userJvm = (parent.arguments || {})['default-user-jvm'];
   const merged = {
     ...parent,
     id: child.id || parent.id,
@@ -76,7 +79,7 @@ function mergeProfiles(parent, child) {
     arguments: {
       game: args('game'),
       jvm: args('jvm'),
-      'default-user-jvm': ((parent.arguments || {})['default-user-jvm']) || [],
+      ...(Array.isArray(userJvm) && userJvm.length ? { 'default-user-jvm': userJvm } : {}),
     },
   };
   const legacyArgs = child.minecraftArguments || parent.minecraftArguments;

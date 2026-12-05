@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "release-1.0.34",
+      "date": "2026-12-05",
+      "tag": "Update",
+      "title": "Polar Client 1.0.34",
+      "body": "Smoother gameplay: fixed the lag spikes that happened every so often while playing. Polar badges now show for every Polar player on your server, even in another world or too far away to see. New Shard Hosting set: cape, crown, wings, aura and the SHARD name tag. New ᴡιикк~ cape.",
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
+    },
+    {
       "id": "release-1.0.29",
       "date": "2026-11-29",
       "tag": "Update",

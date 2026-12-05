@@ -463,7 +463,6 @@
    "collection": "cute",
    "rarity": "epic",
    "type": "cape",
-   "special": true,
    "texture": "textures/cape_peace.png",
    "frames": 16,
    "frameTime": 100,
@@ -471,7 +470,7 @@
   },
   {
    "id": "cape_sunset_falls",
-   "name": "Sunset Falls",
+   "name": "Sunset",
    "description": "A waterfall pouring off a cliff at sunset, with twinkling stars and a shimmering lake.",
    "collection": "nature",
    "rarity": "epic",
@@ -483,7 +482,7 @@
   },
   {
    "id": "cape_silver_crown",
-   "name": "Silver Crown",
+   "name": "Midnight Charm",
    "description": "A black cape with a silver collar and hem, a crown that catches the light and two sparkles.",
    "collection": "royal",
    "rarity": "epic",

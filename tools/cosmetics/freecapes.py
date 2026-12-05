@@ -5,7 +5,7 @@
 - Peace & Smiles: a player's own photo (assets/peace.png, 400 x 640, the cape's 10:16) with a pink frame, floating
   hearts and a sparkle by the peace sign.
 
-All HD (8 texels per pixel). The photo capes are code-only: a player's own photo goes to them with a code.
+All HD (8 texels per pixel). All free in the wardrobe (no coins, no code).
 Only the photo capes are registered for now (SHIP); the other two are drafts. Shapes are drawn as distances, so they stay smooth at both sizes.
 Registered in capes.ITEMS from build.py.
 """
@@ -268,7 +268,7 @@ CAPES = [
          frames=16, frameTime=100, edge='#3fa9e6', hd=True),
     dict(id='cape_peace', name='Peace & Smiles', collection='cute', rarity='epic', paint=peace, back=peace_lining,
          description='A peace sign and a smile, with hearts floating up the sides.',
-         frames=16, frameTime=100, edge='#1c1418', hd=True, special=True),
+         frames=16, frameTime=100, edge='#1c1418', hd=True),
 ]
 
 
@@ -328,7 +328,7 @@ def sunsetfalls_lining(W, H, f, N):
     return img
 
 
-CAPES.append(dict(id='cape_sunset_falls', name='Sunset Falls', collection='nature', rarity='epic', paint=sunsetfalls,
+CAPES.append(dict(id='cape_sunset_falls', name='Sunset', collection='nature', rarity='epic', paint=sunsetfalls,
                   back=sunsetfalls_lining, description='A waterfall pouring off a cliff at sunset, with twinkling stars and a shimmering lake.',
                   frames=16, frameTime=110, edge='#2a1838', hd=True))
 SHIP.append(CAPES[-1])
@@ -406,7 +406,7 @@ def silvercrown_lining(W, H, f, N):
     return img
 
 
-CAPES.append(dict(id='cape_silver_crown', name='Silver Crown', collection='royal', rarity='epic', paint=silvercrown,
+CAPES.append(dict(id='cape_silver_crown', name='Midnight Charm', collection='royal', rarity='epic', paint=silvercrown,
                   back=silvercrown_lining, description='A black cape with a silver collar and hem, a crown that catches the light and two sparkles.',
                   frames=12, frameTime=110, edge='#0d0d10', hd=True))
 SHIP.append(CAPES[-1])

@@ -224,18 +224,17 @@ export default {
    "id": "cape_peace",
    "name": "Peace & Smiles",
    "type": "cape",
-   "special": true,
    "collection": "cute"
   },
   {
    "id": "cape_sunset_falls",
-   "name": "Sunset Falls",
+   "name": "Sunset",
    "type": "cape",
    "collection": "nature"
   },
   {
    "id": "cape_silver_crown",
-   "name": "Silver Crown",
+   "name": "Midnight Charm",
    "type": "cape",
    "collection": "royal"
   },

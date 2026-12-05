@@ -749,10 +749,30 @@ handle('update:check', async () => {
   pendingUpdate = await updater.check({ repo: UPDATE_REPO, currentVersion: app.getVersion() });
   return pendingUpdate;
 });
+let updateDownloading = false;
 handle('update:install', async () => {
   if (!pendingUpdate) throw new Error('No update is waiting.');
   if (game.running) throw new Error('Close Minecraft first, then update.');
-  const file = await updater.fetchInstaller(pendingUpdate);
+  if (updateDownloading) throw new Error('The update is already downloading.');
+  updateDownloading = true;
+  let file;
+  try {
+    let lastSent = 0;
+    file = await updater.fetchInstaller(pendingUpdate, {
+      // the banner shows how far it is; a few updates a second is plenty
+      onProgress: (received, total) => {
+        const now = Date.now();
+        if (now - lastSent < 250 && received !== total) return;
+        lastSent = now;
+        send('update:progress', { received, total });
+      },
+    });
+  } catch (e) {
+    logError('launcher update download', e);
+    throw e;
+  } finally {
+    updateDownloading = false;
+  }
   if (process.platform === 'win32') {
     require('node:child_process').spawn(file, [], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.quit(), 500);

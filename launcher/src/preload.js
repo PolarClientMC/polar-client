@@ -2,7 +2,7 @@
 // The only bridge between the UI and the launcher. The page gets these functions and nothing else.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['game:progress', 'game:log', 'game:exit', 'game:started', 'game:crash', 'win:state', 'accounts:changed', 'servers:changed', 'polar:event'];
+const EVENTS = ['game:progress', 'game:log', 'game:exit', 'game:started', 'game:crash', 'win:state', 'accounts:changed', 'servers:changed', 'polar:event', 'update:progress'];
 
 async function call(channel, ...args) {
   const r = await ipcRenderer.invoke(channel, ...args);

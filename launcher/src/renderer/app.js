@@ -1761,10 +1761,13 @@ $('crashCopy').addEventListener('click', () => {
 $('crashReport').addEventListener('click', () => polar.crash.openReport().catch((e) => toast(e.message, 'error')));
 
 // ---------------------------------------------------------------- launcher updates
+/** The release offered in the banner: { version, url (the installer), page, size }. */
+let launcherUpdate = null;
 async function checkLauncherUpdate() {
   try {
     const u = await polar.update.check();
     if (!u) return;
+    launcherUpdate = u;
     $('updateText').textContent = `Polar Client ${u.version} is available (you have ${state.info.version}).`;
     $('updateBanner').hidden = false;
     notify('Launcher update', `Version ${u.version} is ready to install`, 'info');
@@ -1772,19 +1775,39 @@ async function checkLauncherUpdate() {
     // offline or no releases yet
   }
 }
+const megabytes = (bytes) => (bytes / 1048576).toFixed(bytes >= 10 * 1048576 ? 0 : 1);
+polar.on('update:progress', ({ received, total } = {}) => {
+  const btn = $('updateBtn');
+  if (!btn.disabled || !launcherUpdate) return;
+  if (total) {
+    btn.textContent = `Downloading… ${Math.min(100, Math.floor((received / total) * 100))}%`;
+    $('updateText').textContent = `Downloading Polar Client ${launcherUpdate.version}: ${megabytes(received)} of ${megabytes(total)} MB. Keep the launcher open.`;
+  } else {
+    btn.textContent = `Downloading… ${megabytes(received)} MB`;
+  }
+});
 $('updateLater').addEventListener('click', () => { $('updateBanner').hidden = true; });
 $('updateBtn').addEventListener('click', async () => {
   const btn = $('updateBtn');
   btn.disabled = true;
   btn.textContent = 'Downloading…';
+  $('updateManual').hidden = true;
   try {
     await polar.update.install();
+    btn.textContent = 'Installing…';
     $('updateText').textContent = 'Starting the installer… Polar Client will close.';
   } catch (e) {
-    toast(e.message, 'error', 8000);
+    // the reason stays in the banner: a toast was gone long before players came back to check on a slow download
+    $('updateText').textContent = `The update didn't finish downloading: ${e.message}`;
     btn.disabled = false;
-    btn.textContent = 'Update now';
+    btn.textContent = 'Try again';
+    $('updateManual').hidden = !(launcherUpdate && launcherUpdate.url);
+    notify('Launcher update failed', e.message, 'error');
   }
+});
+// plan B: the browser downloads the same installer, and installing it over this one keeps every setting
+$('updateManual').addEventListener('click', () => {
+  if (launcherUpdate && launcherUpdate.url) polar.openLink(launcherUpdate.url).catch((e) => toast(e.message, 'error'));
 });
 
 // ---------------------------------------------------------------- cosmetics

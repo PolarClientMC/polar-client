@@ -36,12 +36,15 @@ async function check({ repo, currentVersion, platform = process.platform }) {
   };
 }
 
-/** Downloads the installer to a temp folder and returns its path. */
-async function fetchInstaller(info) {
+/**
+ * Downloads the installer to a temp folder and returns its path. It's big (~170 MB), so on a slow or patchy
+ * connection it keeps going as long as data arrives, and resumes after a drop. onProgress(received, total).
+ */
+async function fetchInstaller(info, { onProgress } = {}) {
   const dir = path.join(os.tmpdir(), 'polar-client-update');
   await fsp.mkdir(dir, { recursive: true });
   const file = path.join(dir, path.basename(info.name));
-  await download(info.url, file, { size: info.size || undefined });
+  await download(info.url, file, { size: info.size || undefined, onProgress, tries: 6 });
   return file;
 }
 

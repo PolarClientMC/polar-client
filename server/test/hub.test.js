@@ -189,6 +189,16 @@ test('the badge and cosmetics show only for players on Polar right now', async (
   players = (await ask()).data.players;
   assert.equal(players[dash(ALICE.id)], undefined);
   assert.ok(live.webSocket, 'the client end of the socket comes back');
+  // Bob's connection drops (no clean close): his badge keeps showing for a few minutes while it reconnects
+  ctx.sockets.filter((s) => s.tags.includes(`u:${dash(BOB.id)}`)).forEach((s) => {
+    s.readyState = 3;
+    hub.webSocketClose(s, 1006, '');
+  });
+  players = (await ask()).data.players;
+  assert.ok(players[dash(BOB.id)], 'still shown right after a dropped connection');
+  hub.dropped.set(dash(BOB.id), Date.now() - 4 * 60 * 1000);
+  players = (await ask()).data.players;
+  assert.equal(players[dash(BOB.id)], undefined, 'gone once the grace time is over');
   // too many connections for one player: the oldest are closed
   for (let i = 0; i < 6; i++) await goOnline(hub, alice);
   assert.equal(ctx.getWebSockets(`u:${dash(ALICE.id)}`).length, 4);

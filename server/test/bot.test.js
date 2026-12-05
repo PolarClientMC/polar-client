@@ -577,13 +577,17 @@ test('new launcher updates in the news feed are posted in #updates once, with th
   s.D.news = { items: [{ id: 'release-1.0.12', tag: 'Update', title: 'Polar Client 1.0.12', body: 'Old news', date: '2026-11-16' }] };
   await worker.fetch(new Request('https://polar.test/discord/admin/setup', { method: 'POST', body: JSON.stringify({ guild: G }), headers: { Authorization: 'Bearer admin-pass-123456' } }), s.env);
   assert.equal((s.D.messages[CH.updates] || []).length, 0, "what was already out isn't posted");
-  s.D.news.items.unshift({ id: 'release-1.0.13', tag: 'Update', title: 'Polar Client 1.0.13', body: 'Profiles!', date: '2026-11-17' });
+  s.D.news.items.unshift({ id: 'release-1.0.13', tag: 'Update', title: 'Polar Client 1.0.13', body: 'Profiles!', date: '2026-11-17', link: 'https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.13' });
   s.bot.setConfig({ newsCheckedAt: 0 });
   await s.bot.alarm();
   const posted = s.D.messages[CH.updates];
   assert.equal(posted.length, 1);
   assert.equal(posted[0].content, `<@&${R.pings}>`);
   assert.match(posted[0].embeds[0].title, /1\.0\.13/);
+  // links go to the website, never GitHub
+  const links = [posted[0].embeds[0].url, ...posted[0].components.flatMap((r) => r.components.map((c) => c.url))];
+  assert.deepEqual(links, ['https://polar-website.polarclientminecraft.workers.dev/changelog/', 'https://polar-website.polarclientminecraft.workers.dev', 'https://polar-website.polarclientminecraft.workers.dev/changelog/']);
+  assert.ok(links.every((l) => !/github/.test(l)));
   assert.ok(s.D.calls.some(([m, p]) => m === 'POST' && p.endsWith('/crosspost')), 'published to followers');
   s.bot.setConfig({ newsCheckedAt: 0 });
   await s.bot.alarm();

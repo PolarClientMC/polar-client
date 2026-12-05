@@ -7,6 +7,12 @@ import { ITEMS, TYPE_NAMES, searchItems, itemName } from './giveaways.js';
 export const DEFAULT_NEWS_URL = 'https://raw.githubusercontent.com/PolarClientMC/polar-client/main/news.json';
 
 const site = (bot) => bot.config().site || bot.env.PUBLIC_URL || '';
+// where people get Polar: the website (never GitHub). WEBSITE_URL in the server's settings can change it.
+export const WEBSITE = 'https://polar-website.polarclientminecraft.workers.dev';
+const website = (bot) => {
+  const w = String((bot.env && bot.env.WEBSITE_URL) || '').replace(/\/+$/, '');
+  return /^https:\/\/[a-z0-9.-]+$/i.test(w) && !/github\.com$/i.test(new URL(w).hostname) ? w : WEBSITE;
+};
 
 async function news(bot) {
   return bot.cached('news', async () => {
@@ -18,6 +24,17 @@ async function news(bot) {
 }
 
 /** Posts news-feed entries the bot hasn't posted yet (quiet: only remember them, the first time). */
+// a news item's own link, unless it points at GitHub: then the website's changelog (updates) or home page
+function newsLink(bot, n) {
+  try {
+    const u = new URL(String(n.link || ''));
+    if (u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/i.test(u.hostname)) return u.href;
+  } catch {
+    // no link, or not a web address
+  }
+  return n.tag === 'Update' ? `${website(bot)}/changelog/` : website(bot);
+}
+
 export async function postNews(bot, { quiet = false } = {}) {
   const cfg = bot.config();
   bot.setConfig({ newsCheckedAt: Date.now() });
@@ -39,8 +56,11 @@ export async function postNews(bot, { quiet = false } = {}) {
           content: cfg.updatePing ? `<@&${cfg.updatePing}>` : '',
           allowed_mentions: { roles: cfg.updatePing ? [cfg.updatePing] : [] },
           embeds: [{ title: clip(`${n.tag === 'Update' ? '🆕 ' : '📰 '}${n.title || 'News'}`, 256), description: clip(n.body || '', 4000), color: COLOR.ice,
-            ...(site(bot) ? { url: site(bot) } : {}), ...(n.date ? { footer: { text: n.date } } : {}) }],
-          components: site(bot) ? [row({ type: 2, style: 5, label: 'Get Polar Client', url: site(bot) })] : [],
+            url: newsLink(bot, n), ...(n.date ? { footer: { text: n.date } } : {}) }],
+          components: [row(
+            { type: 2, style: 5, label: 'Get Polar Client', url: website(bot) },
+            ...(n.tag === 'Update' ? [{ type: 2, style: 5, label: "What's new", url: `${website(bot)}/changelog/` }] : []),
+          )],
         });
         posted++;
         // announcement channels: publish it so servers that follow the channel get it too

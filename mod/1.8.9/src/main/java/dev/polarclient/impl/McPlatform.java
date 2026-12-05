@@ -819,6 +819,12 @@ public final class McPlatform extends Platform {
 		List<UUID> out = new ArrayList<>();
 		if (mc.world == null) return out;
 		for (Object pl : mc.world.playerEntities) out.add(((net.minecraft.entity.player.PlayerEntity) pl).getUuid());
+		if (mc.player != null && mc.player.networkHandler != null) {
+			for (Object o : mc.player.networkHandler.getPlayerList()) {
+				UUID id = ((PlayerListEntry) o).getProfile().getId();
+				if (id != null && !out.contains(id)) out.add(id);
+			}
+		}
 		return out;
 	}
 

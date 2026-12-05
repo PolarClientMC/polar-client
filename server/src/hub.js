@@ -20,6 +20,7 @@ const CHALLENGE_TTL = 2 * 60 * 1000;
 const TOKEN_TTL = 30 * 24 * 3600 * 1000;
 const MAX_SYNC = 200 * 1024;
 const MAX_LOOKUP = 200;
+const DROP_GRACE = 3 * 60 * 1000; // how long a dropped connection still counts for badges and cosmetics
 const MAX_SOCKETS = 4; // per player: the launcher and the game, with room for a reconnect
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I
 
@@ -453,6 +454,10 @@ export class Hub {
     const a = ws.deserializeAttachment();
     if (a && a.uuid) {
       this.sql.exec('UPDATE players SET last_seen = ? WHERE uuid = ?', Date.now(), a.uuid);
+      // a connection that dropped (not closed on purpose) usually comes straight back: keep showing the player's badge
+      // and cosmetics to others meanwhile, so they don't blink off in the middle of a game
+      if (code !== 1000 && code !== 1001) (this.dropped || (this.dropped = new Map())).set(a.uuid, Date.now());
+      else if (this.dropped) this.dropped.delete(a.uuid);
       this.settleCoins(a.uuid, ws);
     }
     try {
@@ -466,6 +471,15 @@ export class Hub {
 
   online(uuid) {
     return this.ctx.getWebSockets(`u:${uuid}`).length > 0;
+  }
+
+  /** Online, or their connection dropped in the last 3 minutes and hasn't come back yet (for badges and cosmetics). */
+  showing(uuid) {
+    if (this.online(uuid)) return true;
+    const at = this.dropped && this.dropped.get(uuid);
+    if (at && Date.now() - at < DROP_GRACE) return true;
+    if (at) this.dropped.delete(uuid);
+    return false;
   }
 
   // ------------------------------------------------------------------ cosmetics
@@ -599,7 +613,7 @@ export class Hub {
     const ids = [...new Set((Array.isArray(b.uuids) ? b.uuids : []).slice(0, MAX_LOOKUP).map(dashed).filter(Boolean))];
     const players = {};
     for (const uuid of ids) {
-      if (!this.online(uuid)) continue;
+      if (!this.showing(uuid)) continue;
       const l = this.loadout(uuid);
       players[uuid] = { badge: !l.hideBadge, slots: l.slots };
       if (l.activeTag) players[uuid].tags = [l.activeTag]; // left out when there's none

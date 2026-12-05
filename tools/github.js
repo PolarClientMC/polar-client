@@ -352,7 +352,7 @@ function setVersion(v) {
 function addNews(v, notes) {
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const item = { id: `release-${v}`, date, tag: 'Update', title: `Polar Client ${v}`, body: notes.replace(/\s*\n\s*/g, ' ').slice(0, 2000), link: `${WEB}/releases/tag/v${v}`, linkLabel: 'Release notes' };
+  const item = { id: `release-${v}`, date, tag: 'Update', title: `Polar Client ${v}`, body: notes.replace(/\s*\n\s*/g, ' ').slice(0, 2000), link: 'https://polar-website.polarclientminecraft.workers.dev/changelog/', linkLabel: "What's new" };
   for (const file of NEWS) {
     let data = { items: [] };
     try {

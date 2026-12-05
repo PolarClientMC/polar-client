@@ -352,7 +352,10 @@ public abstract class Platform {
 
 	// ---- Polar cosmetics and friends
 
-	/** The ids of the players in the current world (the ones the game knows about, near you). Empty outside a world. */
+	/**
+	 * The ids of the players on the server you're on: the ones in your world first, then everyone in the tab list
+	 * (other worlds, too far away to see), so their Polar badge shows wherever they are. Empty outside a world.
+	 */
 	public abstract java.util.List<UUID> worldPlayerIds();
 
 	/**

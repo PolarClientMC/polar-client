@@ -6,8 +6,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.29",
       "body": "Polar players will see your skin in game.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.29",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.20",
@@ -15,8 +15,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.20",
       "body": "Name tags next to player names, your own name in third person (F5), Polar Client on 26.2 and 1.21.8, and cosmetic prices set from the admin page.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.20",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.19",
@@ -24,8 +24,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.19",
       "body": "HazeSMP collection: a partner cape (animated, HD, with its own elytra), wings with real flapping and gliding physics, an underwater trail with ripples, bubbles and fish, and an Atlantis crown. Smoother cosmetics: wings and other pieces now move with springs, settle naturally and glide with your elytra. Trails can now have layers, ground ripples and animated sprites. HD capes look sharper up close. Discord status: shows when you're on a partnered server; other servers show as a private server, so their address stays hidden. Premium accounts sign in to Polar more reliably, so your cosmetics and friends load every time. Your coins still show when the Polar server can't be reached. More Minecraft versions in the launcher: 1.21.8, 1.21.5, 1.21.4, 1.21.1, 1.20.6, 1.20.4, 1.20.2, 1.20.1, 1.19.4, 1.19.2, 1.18.2, 1.17.1 and 1.12.2, with the performance pack.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.19",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.17",
@@ -33,8 +33,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.17",
       "body": "Discord status: your Discord profile now shows you playing Polar Client, your version and server.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.17",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.16",
@@ -42,8 +42,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.16",
       "body": "Coins: earn 10 coins for every hour you play, shown next to your name Coins are kept safely on the Polar server Partner servers update automatically New installer with desktop and Start Menu shortcuts Fixed some text showing strange symbols",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.16",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.15",
@@ -51,8 +51,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.15",
       "body": "Partner servers are now on the Home screen and the Partners page! First partner: HazeSMP.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.15",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.14",
@@ -60,8 +60,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.14",
       "body": "A new look for the launcher. Cleaner pages with frosted glass cards, a sidebar grouped into Play, Library and You, and a Join our Discord button. New Partner servers page: we're looking for servers to team up with, so come talk to us on Discord. The Play button now shows what it's downloading and how far along it is, and while you play it shows how long you've been in game with a Stop button next to it. The crash helper has an Ask on Discord button. In a small window the sidebar folds down to icons.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.14",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.13",
@@ -69,8 +69,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.13",
       "body": "New: Profiles. Make as many as you like, each with its own name, colour and Minecraft version. A profile can have its own game folder with its own worlds, mods and resource packs, or share a version's folder. Profiles can also have their own memory and Java arguments, and the Mods page changes the mods of the profile you picked. Pick a profile from the button next to Play, or press New profile at the bottom of that list. Your existing versions, worlds and mods stay exactly where they were.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.13",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.12",
@@ -78,8 +78,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.12",
       "body": "Fixed the \"A JavaScript error occurred in the main process\" crash some players saw when reopening Polar Client after closing its window. The launcher no longer stays running in the background after you close the game. Flame particles now always point upwards in game and in the wardrobe. New code-only Revon set: Revon's Crown, Wings, Cape (with its own elytra) and Trail. Every cape now shows its design properly on your elytra.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.12",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.11",
@@ -87,8 +87,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.11",
       "body": "Fixed the \"A JavaScript error occurred in the main process\" crash some players saw when reopening Polar Client after closing its window. The launcher no longer stays running in the background after you close the game. Flame particles now always point upwards in game and in the wardrobe",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.11",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.10",
@@ -96,8 +96,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.10",
       "body": "Fixed the “A JavaScript error occurred in the main process” error that could appear when you opened Polar Client again after closing its window while the game was running.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.10",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.9",
@@ -105,8 +105,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.9",
       "body": "New: 60 wings (10 rebuilt, 50 new). Wings now flap like real wings and react when you sprint, sneak, jump, glide and fly. New Polar Cosmetics settings: Animate wings, Wing particles, Wing size.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.9",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.8",
@@ -114,8 +114,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.8",
       "body": "New: XP Bottle Optimizer, which cuts lag when lots of XP bottles are thrown (fewer splash particles, XP orbs in the same block drawn as one, fewer pickup sounds). New: Health Indicator, which shows players’ health after their name tags, from green to red, optionally for mobs too.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.8",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.7",
@@ -123,8 +123,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.7",
       "body": "Motion Blur, rebuilt: smooth camera blur on fast turns, like modern games, with no doubled frames or lag. It looks the same at any FPS, and your hand and HUD stay sharp.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.7",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.6",
@@ -132,8 +132,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.6",
       "body": "Motion Blur: a new mod in the Right Shift menu (Visual) that leaves a soft trail on fast turns, with a strength slider. Only the world is blurred, so your HUD stays sharp. Smoother frames: the game now starts with memory settings tuned to cut stutters on 1.21.11, 1.21.10, 1.16.5 and 1.8.9. More FPS: BadOptimizations joins the performance pack on 1.21 and 26.3, and ModernFix and LazyDFU on 1.16.5 for a faster start. ScalableLux and Particle Core are new options on the Mods page. Polar’s HUD mods now do less work every frame.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.6",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.4",
@@ -141,8 +141,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.4",
       "body": "Fixes Minecraft 1.21.11 and 1.21.10 not starting. Offline profiles can now use Polar cosmetics, the badge, friends and settings sync.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.4",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.3",
@@ -150,8 +150,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.3",
       "body": "Offline profiles can now use Polar cosmetics, the badge, friends and settings sync.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.3",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.2",
@@ -159,8 +159,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.2",
       "body": "The Cosmetics Update! 80 original capes, wings, hats, back items and auras, most of them animated. Pick yours in the launcher under Cosmetics → Polar wardrobe, and other Polar players see them in game. Polar players now get a snowflake badge next to their name. New Friends page: see who's online and which server they're on, join them in one click or invite them (press Y in game to accept an invite). Your Polar settings, HUD layout and waypoints now sync between your PCs.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.2",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.1",
@@ -168,8 +168,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.1",
       "body": "First public release: five Minecraft versions, 79 mods",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.1",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "release-1.0.0",
@@ -177,8 +177,8 @@
       "tag": "Update",
       "title": "Polar Client 1.0.0",
       "body": "First Launch of the Polar Client.",
-      "link": "https://github.com/PolarClientMC/polar-client/releases/tag/v1.0.0",
-      "linkLabel": "Release notes"
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
     },
     {
       "id": "2026-11-02-browse-packs",

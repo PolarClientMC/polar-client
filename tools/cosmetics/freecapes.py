@@ -273,3 +273,62 @@ CAPES = [
 
 
 SHIP = [c for c in CAPES if c['id'] in ('cape_peace',)]
+
+
+# ---------------------------------------------------------------- Sunset Falls (from a suggested pixel painting)
+
+_FALLS = Image.open(os.path.join(_HERE, 'assets', 'sunsetfalls.png')).convert('RGB')
+_FALLS_PX = 40, 64  # its own pixel grid, kept crisp
+_FALLS_BASE = np.asarray(_FALLS.resize(_FALLS_PX, Image.BOX), np.float32) / 255
+
+
+def _region(x0, x1, y0, y1):
+    W, H = _FALLS_PX
+    return slice(int(y0 * H), int(y1 * H)), slice(int(x0 * W), int(x1 * W))
+
+
+def sunsetfalls(W, H, f, N):
+    t = f / N
+    px = _FALLS_BASE.copy()
+    gw, gh = _FALLS_PX
+    # the waterfall flows: its pixels move down a row at a time and wrap
+    ys, xs = _region(0.2, 0.37, 0.64, 0.99)
+    fall = px[ys, xs]
+    lum = fall.mean(2)
+    water = (fall[..., 2] > fall[..., 0] + 0.08) | (lum > 0.62)
+    shift = int(round(t * fall.shape[0])) % fall.shape[0]
+    rolled = np.roll(fall, shift, axis=0)
+    fall[water & np.roll(water, shift, axis=0)] = rolled[water & np.roll(water, shift, axis=0)]
+    px[ys, xs] = fall
+    # the lake shimmers: each row of the reflection slides a pixel back and forth
+    ys, xs = _region(0.62, 1.0, 0.86, 1.0)
+    lake = px[ys, xs].copy()
+    for r in range(lake.shape[0]):
+        k = int(round(math.sin(2 * math.pi * (t * 2 + r / 3))))
+        px[ys.start + r, xs] = np.roll(lake[r], k, axis=0)
+    # the stars twinkle in turn (the brightest pixels of the upper sky)
+    sky = px[:int(gh * 0.28)]
+    bright = np.argwhere(sky.mean(2) > 0.72)
+    for i, (y, x) in enumerate(bright):
+        tw = 0.5 + 0.5 * math.sin(2 * math.pi * (t * 2 + _hash(int(x) * 31 + int(y), 5)))
+        sky[y, x] = np.clip(sky[y, x] * (0.55 + 0.6 * tw), 0, 1)
+    img = np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((W, H), Image.NEAREST), np.float32) / 255
+    img = np.dstack([img, np.ones((H, W), np.float32)])
+    # the sun glows a little stronger and softer
+    u, v = _grid(W, H)
+    A = H / W
+    glow = np.exp(-(np.hypot(u - 0.62, (v - 0.53) * A) / 0.22) ** 2) * (0.18 + 0.1 * math.sin(2 * math.pi * t))
+    img = add_light(img, np.broadcast_to(rgb('#ffb347'), (H, W, 3)), glow)
+    return img
+
+
+def sunsetfalls_lining(W, H, f, N):
+    img = sunsetfalls(W, H, f, N)
+    img[..., :3] *= 0.4
+    return img
+
+
+CAPES.append(dict(id='cape_sunset_falls', name='Sunset Falls', collection='nature', rarity='epic', paint=sunsetfalls,
+                  back=sunsetfalls_lining, description='A waterfall pouring off a cliff at sunset, with twinkling stars and a shimmering lake.',
+                  frames=16, frameTime=110, edge='#2a1838', hd=True))
+SHIP.append(CAPES[-1])

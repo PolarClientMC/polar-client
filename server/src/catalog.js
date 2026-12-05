@@ -228,6 +228,12 @@ export default {
    "collection": "cute"
   },
   {
+   "id": "cape_sunset_falls",
+   "name": "Sunset Falls",
+   "type": "cape",
+   "collection": "nature"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "type": "wings",

@@ -470,6 +470,18 @@
    "textureHD": "textures/cape_peace_hd.png"
   },
   {
+   "id": "cape_sunset_falls",
+   "name": "Sunset Falls",
+   "description": "A waterfall pouring off a cliff at sunset, with twinkling stars and a shimmering lake.",
+   "collection": "nature",
+   "rarity": "epic",
+   "type": "cape",
+   "texture": "textures/cape_sunset_falls.png",
+   "frames": 16,
+   "frameTime": 110,
+   "textureHD": "textures/cape_sunset_falls_hd.png"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "description": "Clean white feathers with soft golden edges.",

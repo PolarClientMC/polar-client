@@ -332,3 +332,81 @@ CAPES.append(dict(id='cape_sunset_falls', name='Sunset Falls', collection='natur
                   back=sunsetfalls_lining, description='A waterfall pouring off a cliff at sunset, with twinkling stars and a shimmering lake.',
                   frames=16, frameTime=110, edge='#2a1838', hd=True))
 SHIP.append(CAPES[-1])
+
+
+# ---------------------------------------------------------------- Silver Crown (a player's suggestion, drawn as pixel art)
+
+_CROWN = [
+    'X....X....X',
+    'XX..X.X..XX',
+    'X.XX...XX.X',
+    'X.........X',
+    'XXXXXXXXXXX',
+]
+
+def _crown_grid():
+    """The design on a 20 x 32 pixel grid (vanilla x2): RGB 0..1, plus where the crown and sparkles sit."""
+    gw, gh = 20, 32
+    rng = np.random.RandomState(41)
+    shades = np.array([rgb('#0d0d10'), rgb('#141418'), rgb('#1b1b20'), rgb('#111114')], np.float32)
+    px = shades[rng.randint(0, 4, (gh, gw))]
+    silver, light = rgb('#c9c9cf'), rgb('#ececf0')
+    # the collar band: a V that dips in the middle, light on top
+    for x in range(gw):
+        y = 2 + max(0, 3 - abs(x - 9.5) // 2) if abs(x - 9.5) < 6 else 2
+        y = int(y)
+        px[y, x] = light
+        px[y + 1, x] = silver
+    # the crown in the middle
+    cx, cy = 4, 13
+    crown = np.zeros((gh, gw), bool)
+    for r, row in enumerate(_CROWN):
+        for c, ch in enumerate(row):
+            if ch == 'X':
+                px[cy + r, cx + c] = light
+                crown[cy + r, cx + c] = True
+    # the hem: a checked silver edge
+    for x in range(gw):
+        px[gh - 1, x] = silver if x % 2 == 0 else light
+        px[gh - 2, x] = light
+        px[gh - 3, x] = silver if x % 2 == 1 else px[gh - 3, x]
+    for y in (22, 23):  # little silver ticks on the sides
+        px[y, 0] = silver
+        px[y, gw - 1] = silver
+    return px, crown, [(14, 9), (4, 23)]
+
+
+_CROWN_PX, _CROWN_MASK, _SPARKLES = _crown_grid()
+
+
+def silvercrown(W, H, f, N):
+    t = f / N
+    px = _CROWN_PX.copy()
+    gh, gw = px.shape[:2]
+    # the two sparkles: a plus that grows and fades in turn
+    for i, (x, y) in enumerate(_SPARKLES):
+        tw = 0.5 + 0.5 * math.sin(2 * math.pi * (t + i / 2))
+        px[y, x] = rgb('#ffffff') * (0.6 + 0.4 * tw)
+        if tw > 0.35:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                px[y + dy, x + dx] = rgb('#d8d8de') * (0.5 + 0.5 * tw)
+    img = np.asarray(Image.fromarray((np.clip(px, 0, 1) * 255).astype(np.uint8)).resize((W, H), Image.NEAREST), np.float32) / 255
+    img = np.dstack([img, np.ones((H, W), np.float32)])
+    # a shine sliding across the crown, once a loop
+    u, v = _grid(W, H)
+    mask = np.asarray(Image.fromarray(_CROWN_MASK.astype(np.uint8) * 255).resize((W, H), Image.NEAREST), np.float32) / 255
+    band = np.exp(-((u + v * 0.5 - (-0.3 + 1.9 * t)) / 0.06) ** 2) * mask
+    img = add_light(img, np.broadcast_to(rgb('#ffffff'), (H, W, 3)), np.clip(band, 0, 1))
+    return img
+
+
+def silvercrown_lining(W, H, f, N):
+    img = silvercrown(W, H, f, N)
+    img[..., :3] *= 0.6
+    return img
+
+
+CAPES.append(dict(id='cape_silver_crown', name='Silver Crown', collection='royal', rarity='epic', paint=silvercrown,
+                  back=silvercrown_lining, description='A black cape with a silver collar and hem, a crown that catches the light and two sparkles.',
+                  frames=12, frameTime=110, edge='#0d0d10', hd=True))
+SHIP.append(CAPES[-1])

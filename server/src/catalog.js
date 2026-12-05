@@ -234,6 +234,12 @@ export default {
    "collection": "nature"
   },
   {
+   "id": "cape_silver_crown",
+   "name": "Silver Crown",
+   "type": "cape",
+   "collection": "royal"
+  },
+  {
    "id": "wings_angel",
    "name": "Angel Wings",
    "type": "wings",

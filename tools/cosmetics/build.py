@@ -22,10 +22,12 @@ import wings  # noqa: E402
 import revon  # noqa: E402
 import hazesmp  # noqa: E402
 import vexcraft  # noqa: E402
+import shardhost  # noqa: E402
 
 revon.register()  # Revon's set (code-only): a cape with its elytra, a crown, wings and a trail
 hazesmp.register()  # HazeSMP's set (partner server): an HD cape with its elytra, from their logo and banner
 vexcraft.register()  # VexCraft's set (partner server, code only): crystal wings, a void crown, a trail and an aura
+shardhost.register()  # Shard Hosting's set (partner, code only): their crystal cape, wings, a floating crown, a trail and an orbit
 import winkcape  # noqa: E402
 capes.ITEMS.append(winkcape.CAPE)  # ᴡιикк~ (Winkkk)  a winking husky in glasses (from a photo)
 
@@ -44,6 +46,7 @@ COLLECTIONS = [
     revon.COLLECTION,
     hazesmp.COLLECTION,
     vexcraft.COLLECTION,
+    shardhost.COLLECTION,
 ]
 RARITY = ['common', 'rare', 'epic', 'legendary', 'mythic']
 FIELDS = ('id', 'name', 'description', 'collection', 'rarity')

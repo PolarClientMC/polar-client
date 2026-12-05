@@ -140,5 +140,12 @@ export default [
   "color": "#c084fc",
   "means": "Plays on VexCraft",
   "image": "tags/vexcraft.png"
+ },
+ {
+  "id": "shard",
+  "label": "SHARD",
+  "color": "#8ad4ff",
+  "means": "Hosted by Shard",
+  "image": "tags/shard.png"
  }
 ];

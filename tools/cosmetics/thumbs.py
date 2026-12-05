@@ -28,7 +28,8 @@ PER_PAGE = 12  # browsers allow about 16 WebGL canvases per page
 # cosmetics shown in another pose or camera than their kind's (wings that fold away would look tiny in their card)
 OVERRIDES = {'wings_hazesmp': {'pose': 'glide', 'views': '200:12:0.56'}, 'wings_vexcraft': {'pose': 'glide', 'views': '200:12:0.56'},
              # a trail only shows while walking
-             'aura_vexcraft_trail': {'walk': 1, 'views': '100:18:0.85'}}
+             'aura_vexcraft_trail': {'walk': 1, 'views': '100:18:0.85'},
+             'wings_shard': {'pose': 'glide', 'views': '200:12:0.56'}, 'aura_shard_trail': {'walk': 1, 'views': '100:18:0.85'}}
 
 
 def serve():

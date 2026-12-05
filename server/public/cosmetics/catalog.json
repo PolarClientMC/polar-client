@@ -52,6 +52,10 @@
   {
    "id": "vexcraft",
    "name": "VexCraft"
+  },
+  {
+   "id": "shard",
+   "name": "Shard Hosting"
   }
  ],
  "items": [
@@ -426,6 +430,19 @@
    "frames": 24,
    "frameTime": 90,
    "textureHD": "textures/cape_vexcraft_hd.png"
+  },
+  {
+   "id": "cape_shard",
+   "name": "Shard Cape",
+   "description": "Shard Hosting's partner cape: Shard's crystal glowing over cracked dark glass, light running down the cracks, little shards drifting past and sparkles twinkling.",
+   "collection": "shard",
+   "rarity": "mythic",
+   "type": "cape",
+   "special": true,
+   "texture": "textures/cape_shard.png",
+   "frames": 20,
+   "frameTime": 90,
+   "textureHD": "textures/cape_shard_hd.png"
   },
   {
    "id": "cape_winkkk",
@@ -1374,6 +1391,61 @@
    }
   },
   {
+   "id": "wings_shard",
+   "name": "Shard Wings",
+   "description": "Shard Hosting's partner wings: blades of Shard's ice-blue crystal that fold, spread, glide and beat like a bird's, with a vein of cyan light down every blade and sparkling chips falling off.",
+   "collection": "shard",
+   "rarity": "mythic",
+   "type": "wings",
+   "special": true,
+   "model": "models/wings_shard.json",
+   "particles": {
+    "rate": 6,
+    "life": [
+     0.6,
+     1.4
+    ],
+    "size": [
+     0.04,
+     0.08
+    ],
+    "radius": [
+     0.35,
+     0.95
+    ],
+    "height": [
+     0.7,
+     1.7
+    ],
+    "vx": [
+     -0.06,
+     0.06
+    ],
+    "vy": [
+     -0.35,
+     -0.12
+    ],
+    "vz": [
+     -0.06,
+     0.06
+    ],
+    "spin": [
+     -240,
+     240
+    ],
+    "shrink": true,
+    "colors": [
+     "#5fe1ff",
+     "#8ad4ff",
+     "#eefaff",
+     "#3fa9ff"
+    ],
+    "glow": true,
+    "texture": "textures/wings_shard_particles.png",
+    "frames": 4
+   }
+  },
+  {
    "id": "head_halo",
    "name": "Golden Halo",
    "description": "A glowing golden halo that slowly turns.",
@@ -1581,6 +1653,16 @@
    "type": "head",
    "special": true,
    "model": "models/head_vexcraft_crown.json"
+  },
+  {
+   "id": "head_shard_crown",
+   "name": "Shard Crown",
+   "description": "Shard Hosting's partner crown: a ring of Shard's crystals floating above your head, slowly turning, each one bobbing on its own.",
+   "collection": "shard",
+   "rarity": "mythic",
+   "type": "head",
+   "special": true,
+   "model": "models/head_shard_crown.json"
   },
   {
    "id": "back_frost_sword",
@@ -3107,6 +3189,390 @@
     ],
     "texture": "textures/aura_vexcraft_aura.png",
     "frames": 20
+   }
+  },
+  {
+   "id": "aura_shard_trail",
+   "name": "Shard Trail",
+   "description": "Shard Hosting's partner trail: crystal points break out of the ground at every step, little shards fly up, sparkles twinkle and crystal motes drift up behind you.",
+   "collection": "shard",
+   "rarity": "mythic",
+   "type": "aura",
+   "special": true,
+   "particles": {
+    "rate": 1,
+    "glow": false,
+    "shrink": false,
+    "layers": [
+     {
+      "frame": [
+       0,
+       4
+      ],
+      "anim": true,
+      "flat": true,
+      "glow": true,
+      "rate": 0.4,
+      "perBlock": 1.2,
+      "life": [
+       0.8,
+       1.1
+      ],
+      "size": [
+       0.3,
+       0.38
+      ],
+      "grow": 1.4,
+      "radius": [
+       0.0,
+       0.08
+      ],
+      "height": [
+       0.03,
+       0.04
+      ],
+      "spin": [
+       -20,
+       20
+      ],
+      "fade": [
+       0.03,
+       0.55
+      ],
+      "colors": [
+       "#5fe1ff",
+       "#8ad4ff",
+       "#3fa9ff"
+      ]
+     },
+     {
+      "frame": [
+       4,
+       4
+      ],
+      "rate": 0.5,
+      "perBlock": 3.0,
+      "life": [
+       0.7,
+       1.1
+      ],
+      "size": [
+       0.07,
+       0.11
+      ],
+      "radius": [
+       0.05,
+       0.35
+      ],
+      "height": [
+       0.02,
+       0.15
+      ],
+      "vx": [
+       -0.6,
+       0.6
+      ],
+      "vy": [
+       1.4,
+       2.2
+      ],
+      "vz": [
+       -0.6,
+       0.6
+      ],
+      "gravity": 6.5,
+      "spin": [
+       -360,
+       360
+      ],
+      "fade": [
+       0.0,
+       0.25
+      ],
+      "colors": [
+       "#4fb0ff",
+       "#3fa9ff",
+       "#6cc4ff"
+      ]
+     },
+     {
+      "frame": [
+       8,
+       2
+      ],
+      "glow": true,
+      "rate": 2,
+      "perBlock": 3,
+      "life": [
+       0.4,
+       0.8
+      ],
+      "size": [
+       0.08,
+       0.15
+      ],
+      "radius": [
+       0.1,
+       0.5
+      ],
+      "height": [
+       0.05,
+       0.6
+      ],
+      "spin": [
+       -60,
+       60
+      ],
+      "fade": [
+       0.2,
+       0.5
+      ],
+      "colors": [
+       "#ffffff",
+       "#d6f3ff",
+       "#5fe1ff"
+      ]
+     },
+     {
+      "frame": [
+       11,
+       2
+      ],
+      "glow": true,
+      "rate": 2,
+      "perBlock": 3,
+      "life": [
+       1.0,
+       1.8
+      ],
+      "size": [
+       0.04,
+       0.07
+      ],
+      "radius": [
+       0.05,
+       0.45
+      ],
+      "height": [
+       0.05,
+       0.5
+      ],
+      "vx": [
+       -0.05,
+       0.05
+      ],
+      "vy": [
+       0.45,
+       0.85
+      ],
+      "vz": [
+       -0.05,
+       0.05
+      ],
+      "spin": [
+       -120,
+       120
+      ],
+      "wobble": [
+       0.04,
+       1.8
+      ],
+      "shrink": true,
+      "colors": [
+       "#8ad4ff",
+       "#5fe1ff",
+       "#3fa9ff",
+       "#d6f3ff"
+      ]
+     }
+    ],
+    "texture": "textures/aura_shard_trail.png",
+    "frames": 13
+   }
+  },
+  {
+   "id": "aura_shard_orbit",
+   "name": "Shard Orbit",
+   "description": "Shard Hosting's partner aura: Shard's crystals circle you at chest height, sparkles flash round you and a ring of crystal points turns under your feet.",
+   "collection": "shard",
+   "rarity": "mythic",
+   "type": "aura",
+   "special": true,
+   "particles": {
+    "rate": 1,
+    "glow": false,
+    "shrink": false,
+    "layers": [
+     {
+      "frame": [
+       4,
+       4
+      ],
+      "rate": 2.2,
+      "life": [
+       2.6,
+       3.4
+      ],
+      "size": [
+       0.12,
+       0.16
+      ],
+      "radius": [
+       0.72,
+       0.85
+      ],
+      "height": [
+       0.9,
+       1.5
+      ],
+      "vy": [
+       -0.03,
+       0.03
+      ],
+      "swirl": [
+       1.0,
+       1.3
+      ],
+      "spin": [
+       -90,
+       90
+      ],
+      "fade": [
+       0.15,
+       0.2
+      ],
+      "colors": [
+       "#4fb0ff",
+       "#3fa9ff",
+       "#6cc4ff"
+      ]
+     },
+     {
+      "frame": [
+       8,
+       2
+      ],
+      "glow": true,
+      "rate": 5,
+      "life": [
+       0.3,
+       0.7
+      ],
+      "size": [
+       0.1,
+       0.18
+      ],
+      "radius": [
+       0.3,
+       0.8
+      ],
+      "height": [
+       0.2,
+       1.9
+      ],
+      "spin": [
+       -60,
+       60
+      ],
+      "fade": [
+       0.2,
+       0.5
+      ],
+      "colors": [
+       "#ffffff",
+       "#d6f3ff",
+       "#5fe1ff"
+      ]
+     },
+     {
+      "frame": [
+       10,
+       1
+      ],
+      "flat": true,
+      "glow": true,
+      "rate": 0.45,
+      "life": [
+       2.6,
+       3.0
+      ],
+      "size": [
+       0.8,
+       0.85
+      ],
+      "grow": 1.1,
+      "radius": [
+       0.0,
+       0.0
+      ],
+      "height": [
+       0.03,
+       0.03
+      ],
+      "spin": [
+       24,
+       30
+      ],
+      "fade": [
+       0.3,
+       0.35
+      ],
+      "colors": [
+       "#5fe1ff",
+       "#8ad4ff",
+       "#3fa9ff"
+      ]
+     },
+     {
+      "frame": [
+       11,
+       2
+      ],
+      "glow": true,
+      "rate": 6,
+      "life": [
+       1.6,
+       2.4
+      ],
+      "size": [
+       0.04,
+       0.07
+      ],
+      "radius": [
+       0.2,
+       0.85
+      ],
+      "height": [
+       0.0,
+       1.2
+      ],
+      "vx": [
+       -0.04,
+       0.04
+      ],
+      "vy": [
+       0.3,
+       0.55
+      ],
+      "vz": [
+       -0.04,
+       0.04
+      ],
+      "spin": [
+       -120,
+       120
+      ],
+      "shrink": true,
+      "colors": [
+       "#8ad4ff",
+       "#5fe1ff",
+       "#3fa9ff",
+       "#d6f3ff"
+      ]
+     }
+    ],
+    "texture": "textures/aura_shard_orbit.png",
+    "frames": 13
    }
   }
  ],

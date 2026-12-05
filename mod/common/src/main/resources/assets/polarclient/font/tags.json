@@ -179,6 +179,15 @@
    "chars": [
     "\ue230\ue231\ue232\ue233\ue234\ue235\ue236\ue237\ue238\ue239\ue23a\ue23b\ue23c\ue23d\ue23e\ue23f"
    ]
+  },
+  {
+   "type": "bitmap",
+   "file": "polarclient:font/tags/shard.png",
+   "ascent": 8,
+   "height": 9,
+   "chars": [
+    "\ue240\ue241\ue242\ue243\ue244\ue245\ue246\ue247\ue248\ue249\ue24a\ue24b\ue24c\ue24d\ue24e\ue24f"
+   ]
   }
  ]
 }

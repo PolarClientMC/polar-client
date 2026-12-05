@@ -51,6 +51,7 @@ TAGS = [
     ('legend', 'LEGEND', 'trophy', '#ffffff', '#ffffff', 'rainbow', 'A Polar legend'),
     ('hazesmp', 'HAZESMP', 'wave', '#5fd4ff', '#1d4ed8', 'shine', 'Plays on HazeSMP'),
     ('vexcraft', 'VEXCRAFT', 'vee', '#c084fc', '#4c1d95', 'shine', 'Plays on VexCraft'),
+    ('shard', 'SHARD', 'shard', '#8ad4ff', '#1f6fe0', 'shine', 'Hosted by Shard'),
 ]
 BASE = 0xE100           # the first glyph; each tag gets FRAMES glyphs from BASE + index * FRAMES
 FRAMES = 16
@@ -104,6 +105,10 @@ def icon(d, name, x0, y0, s, fill=(255, 255, 255, 255)):
         d.ellipse(C(0.5, 0.5, 0.3), fill=fill)
     elif name == 'sparkle':
         d.polygon(P([(0.5, 0.0), (0.62, 0.38), (1.0, 0.5), (0.62, 0.62), (0.5, 1.0), (0.38, 0.62), (0.0, 0.5), (0.38, 0.38)]), fill=fill)
+    elif name == 'shard':    # a tall crystal shard with a small one beside it
+        d.polygon(P([(0.56, 0.02), (0.80, 0.42), (0.52, 0.98), (0.30, 0.46)]), fill=fill)
+        d.line(P([(0.56, 0.02), (0.52, 0.98)]), fill=(0, 0, 0, 0), width=max(1, w // 3))
+        d.polygon(P([(0.14, 0.40), (0.26, 0.58), (0.16, 0.86), (0.04, 0.62)]), fill=fill)
     elif name == 'gem':
         d.polygon(P([(0.22, 0.12), (0.78, 0.12), (0.98, 0.38), (0.5, 0.94), (0.02, 0.38)]), fill=fill)
         d.line(P([(0.02, 0.38), (0.98, 0.38)]), fill=(0, 0, 0, 0), width=max(1, w // 2))

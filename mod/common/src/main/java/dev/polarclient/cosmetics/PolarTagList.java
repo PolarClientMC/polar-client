@@ -26,6 +26,7 @@ final class PolarTagList {
 		reg("legend", "LEGEND", 0xE210, 16, "rainbow", 0xFFD36B);
 		reg("hazesmp", "HAZESMP", 0xE220, 16, "shine", 0x5FD4FF);
 		reg("vexcraft", "VEXCRAFT", 0xE230, 16, "shine", 0xC084FC);
+		reg("shard", "SHARD", 0xE240, 16, "shine", 0x8AD4FF);
 	}
 
 	private static void reg(String id, String label, int glyph, int frames, String anim, int colour) {

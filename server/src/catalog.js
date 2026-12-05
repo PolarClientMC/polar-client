@@ -208,6 +208,13 @@ export default {
    "collection": "vexcraft"
   },
   {
+   "id": "cape_shard",
+   "name": "Shard Cape",
+   "type": "cape",
+   "special": true,
+   "collection": "shard"
+  },
+  {
    "id": "cape_winkkk",
    "name": "\u1d21\u03b9\u0438\u043a\u043a~",
    "type": "cape",
@@ -603,6 +610,13 @@ export default {
    "collection": "vexcraft"
   },
   {
+   "id": "wings_shard",
+   "name": "Shard Wings",
+   "type": "wings",
+   "special": true,
+   "collection": "shard"
+  },
+  {
    "id": "head_halo",
    "name": "Golden Halo",
    "type": "head",
@@ -740,6 +754,13 @@ export default {
    "type": "head",
    "special": true,
    "collection": "vexcraft"
+  },
+  {
+   "id": "head_shard_crown",
+   "name": "Shard Crown",
+   "type": "head",
+   "special": true,
+   "collection": "shard"
   },
   {
    "id": "back_frost_sword",
@@ -895,6 +916,20 @@ export default {
    "type": "aura",
    "special": true,
    "collection": "vexcraft"
+  },
+  {
+   "id": "aura_shard_trail",
+   "name": "Shard Trail",
+   "type": "aura",
+   "special": true,
+   "collection": "shard"
+  },
+  {
+   "id": "aura_shard_orbit",
+   "name": "Shard Orbit",
+   "type": "aura",
+   "special": true,
+   "collection": "shard"
   }
  ]
 };

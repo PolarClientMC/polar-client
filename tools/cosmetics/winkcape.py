@@ -1,4 +1,4 @@
-"""Winkkk ;)  a husky in glasses giving a cheeky wink, from a photo (assets/winkkk.png, 400 x 640, the cape's 10:16).
+"""ᴡιикк~ (Winkkk)  a husky in glasses giving a cheeky wink, from a photo (assets/winkkk.png, 400 x 640, the cape's 10:16).
 
 An HD cape (8 texels per pixel, 80 x 128): the photo with a thin ice frame, a glint that sweeps across the glasses
 and a sparkle that twinkles by the winking eye. Registered in capes.ITEMS from build.py.
@@ -51,6 +51,6 @@ def lining(W, H, f, N):
     return img
 
 
-CAPE = dict(id='cape_winkkk', name='Winkkk ;)', collection='cute', rarity='epic', paint=front, back=lining,
+CAPE = dict(id='cape_winkkk', name='ᴡιикк~', collection='cute', rarity='epic', paint=front, back=lining,
             description='A husky in glasses giving you a cheeky wink, with a glint across the lenses.',
             frames=16, frameTime=100, edge='#1c1f2a', hd=True)

@@ -209,7 +209,7 @@ export default {
   },
   {
    "id": "cape_winkkk",
-   "name": "Winkkk ;)",
+   "name": "\u1d21\u03b9\u0438\u043a\u043a~",
    "type": "cape",
    "collection": "cute"
   },

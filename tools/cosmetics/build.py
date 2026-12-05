@@ -27,7 +27,7 @@ revon.register()  # Revon's set (code-only): a cape with its elytra, a crown, wi
 hazesmp.register()  # HazeSMP's set (partner server): an HD cape with its elytra, from their logo and banner
 vexcraft.register()  # VexCraft's set (partner server, code only): crystal wings, a void crown, a trail and an aura
 import winkcape  # noqa: E402
-capes.ITEMS.append(winkcape.CAPE)  # Winkkk ;)  a winking husky in glasses (from a photo)
+capes.ITEMS.append(winkcape.CAPE)  # ᴡιикк~ (Winkkk)  a winking husky in glasses (from a photo)
 
 KINDS = [('cape', capes), ('wings', wings), ('head', heads), ('back', backs), ('aura', auras)]
 COLLECTIONS = [

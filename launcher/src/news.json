@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "release-1.0.35",
+      "date": "2026-12-07",
+      "tag": "Update",
+      "title": "Polar Client 1.0.35",
+      "body": "Fixed the FPS drops and packet loss from 1.0.34. Smoother frames on every version, and more FPS on crowded servers.",
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
+    },
+    {
       "id": "release-1.0.34",
       "date": "2026-12-05",
       "tag": "Update",

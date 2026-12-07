@@ -119,7 +119,7 @@ test('a modded version without Mojang\'s JVM flags still gets Polar\'s smooth GC
   const account = { name: 'x', uuid: 'u', mcToken: 't' };
   const env = { os: 'windows', arch: 'x86_64', osVersion: '10.0.22631' };
   const args = buildLaunchCommand({ profile: merged, env, java: 'java', javaMajor: 21, libraries: resolveLibraries(merged, env), dirs, account, settings: { memoryGb: 8 } }).args;
-  assert.ok(args.includes('-XX:+UseZGC') && args.includes('-XX:+ZGenerational'), 'Java 21, 8 GB: generational ZGC');
+  assert.ok(args.includes('-XX:+UseG1GC') && args.includes('-XX:MaxGCPauseMillis=50') && !args.includes('-XX:+UseZGC'), 'Java 21, 8 GB: tuned G1');
   // an empty list from an older merge counts as none too
   const empty = { ...merged, arguments: { ...merged.arguments, 'default-user-jvm': [] } };
   const g1 = buildLaunchCommand({ profile: empty, env, java: 'java', javaMajor: 8, libraries: resolveLibraries(empty, env), dirs, account, settings: { memoryGb: 4 } }).args;
@@ -134,16 +134,13 @@ test('JVM defaults: Polar picks smooth GC flags for versions without Mojang\'s o
   const account = { name: 'x', uuid: 'u', mcToken: 't' };
   const run = (env, javaMajor, settings) => buildLaunchCommand({ profile: bare, env, java: 'java', javaMajor, libraries: resolveLibraries(bare, env), dirs, account, settings }).args;
 
-  const z21 = run(WIN, 21, { memoryGb: 6 });
-  assert.ok(z21.includes('-XX:+UseZGC') && z21.includes('-XX:+ZGenerational'), 'Java 21 with 6 GB: generational ZGC');
-  assert.ok(!z21.includes('-XX:+UseG1GC'));
-  assert.ok(z21.includes('-XX:+PerfDisableSharedMem'));
-  const z25 = run(LINUX, 25, { memoryGb: 4 });
-  assert.ok(z25.includes('-XX:+UseZGC') && !z25.includes('-XX:+ZGenerational'), 'ZGenerational only where it is still needed');
-  const oldWin = run(WIN_OLD, 21, { memoryGb: 6 });
-  assert.ok(oldWin.includes('-XX:+UseG1GC') && !oldWin.includes('-XX:+UseZGC'), 'Windows before 1803: G1, like Mojang');
-  const small = run(WIN, 21, { memoryGb: 3 });
-  assert.ok(small.includes('-XX:+UseG1GC') && !small.includes('-XX:+UseZGC'), 'small heaps: G1');
+  // tuned G1 everywhere: ZGC fell behind on busy servers (FPS 140 to 40, packet loss)
+  for (const [env, java, gb] of [[WIN, 21, 6], [WIN, 21, 16], [LINUX, 25, 4], [WIN_OLD, 21, 6], [WIN, 21, 3]]) {
+    const a = run(env, java, { memoryGb: gb });
+    assert.ok(a.includes('-XX:+UseG1GC') && a.includes('-XX:MaxGCPauseMillis=50'), `G1 for Java ${java}, ${gb} GB`);
+    assert.ok(!a.includes('-XX:+UseZGC') && !a.includes('-XX:+ZGenerational'));
+    assert.ok(a.includes('-XX:+PerfDisableSharedMem'));
+  }
   const java8 = run(WIN, 8, { memoryGb: 6 });
   assert.ok(java8.includes('-XX:+UseG1GC') && java8.includes('-XX:MaxGCPauseMillis=50') && !java8.includes('-XX:+UseZGC'), 'Java 8: tuned G1');
   assert.ok(run(WIN, undefined, { memoryGb: 6 }).includes('-XX:+UseG1GC'), 'unknown Java: the safe choice');

@@ -65,32 +65,26 @@ const GC_TUNING = /^-XX:[+-]?(G1|Z[A-Z]|MaxGCPauseMillis|ParallelRefProcEnabled)
 /**
  * Polar's JVM flags for smooth frames, for versions whose profile has no "default-user-jvm" of its own (Mojang ships
  * tuned flags with 26.x; 1.21.x and older get none, so Java falls back to collectors that stutter: Parallel GC on
- * Java 8, untuned G1 on 21). The aim is short, rare garbage collection pauses instead of frame hitches:
- * - Java 21+ with 4 GB or more: generational ZGC, pauses well under a millisecond (Mojang's own pick for 26.x), on
- *   Windows 10 1803 and newer like theirs;
- * - everything else (Java 8, small heaps, older Windows): G1 tuned like the official launcher's defaults.
- * Same rule format as version JSONs.
+ * Java 8, untuned G1 on 21). G1 tuned like the official launcher's defaults, on every Java and every heap size.
+ * (1.0.34 used generational ZGC on Java 21 with 4 GB or more: with Sodium, Iris and a busy server the game makes
+ * garbage faster than ZGC clears it, so the game and its network thread stalled: FPS fell from about 140 to 40 and
+ * players saw packet loss. G1 keeps up.) Same rule format as version JSONs.
  */
-function smoothJvmDefaults(javaMajor, memoryGb) {
-  const g1 = [
-    '-XX:+UnlockExperimentalVMOptions',
-    '-XX:+UseG1GC',
-    '-XX:G1NewSizePercent=20',
-    '-XX:G1ReservePercent=20',
-    '-XX:MaxGCPauseMillis=50',
-    '-XX:G1HeapRegionSize=32M',
-    '-XX:+ParallelRefProcEnabled',
-  ];
-  // System.gc() from mods runs alongside the game instead of freezing it; no hsperfdata file writes during pauses
-  const common = ['-XX:+ExplicitGCInvokesConcurrent', '-XX:+PerfDisableSharedMem', '-XX:+UseStringDeduplication'];
-  if (!(javaMajor >= 21) || memoryGb < 4) return [{ value: [...g1, ...common] }];
-  // generational ZGC is opt-in on Java 21 and 22, the default from 23 (where the flag only warns)
-  const zgc = javaMajor <= 22 ? ['-XX:+UseZGC', '-XX:+ZGenerational'] : ['-XX:+UseZGC'];
-  return [
-    { value: common },
-    { rules: [{ action: 'allow', os: { name: 'osx' } }, { action: 'allow', os: { name: 'linux' } }, { action: 'allow', os: { name: 'windows', versionRange: { min: '10.0.17134' } } }], value: zgc },
-    { rules: [{ action: 'allow', os: { name: 'windows', versionRange: { max: '10.0.17134' } } }], value: g1 },
-  ];
+function smoothJvmDefaults() {
+  return [{
+    value: [
+      '-XX:+UnlockExperimentalVMOptions',
+      '-XX:+UseG1GC',
+      '-XX:G1NewSizePercent=20',
+      '-XX:G1ReservePercent=20',
+      '-XX:MaxGCPauseMillis=50',
+      '-XX:G1HeapRegionSize=32M',
+      '-XX:+ParallelRefProcEnabled',
+      // System.gc() from mods runs alongside the game instead of freezing it; no hsperfdata file writes during pauses
+      '-XX:+ExplicitGCInvokesConcurrent',
+      '-XX:+PerfDisableSharedMem',
+    ],
+  }];
 }
 
 /**
@@ -154,7 +148,7 @@ function buildLaunchCommand(opts) {
   // collectors on one command line stop Java from starting.
   const ownGc = extra.some((a) => PICKS_GC.test(a));
   const mojang = profileArgs['default-user-jvm'];
-  const defaults = Array.isArray(mojang) && mojang.length ? mojang : smoothJvmDefaults(Number(opts.javaMajor) || 8, memory);
+  const defaults = Array.isArray(mojang) && mojang.length ? mojang : smoothJvmDefaults();
   const userDefaults = processArgs(defaults, { env, features, vars })
     .filter((a) => !/^-Xm[sx]/.test(a))
     .filter((a) => !ownGc || !(PICKS_GC.test(a) || GC_TUNING.test(a)));

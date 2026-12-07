@@ -752,8 +752,29 @@ public final class Cosmetics {
 
 	/** Beyond this distance (blocks) other players' wings hold still. */
 	private static final double STILL_BEYOND = 32;
+	/**
+	 * Beyond this distance (blocks) other players' 3D cosmetics and auras aren't drawn: they're a few pixels there, and a
+	 * crowded lobby or KoTH hill full of wings cost frames for nothing. Capes stay (the game draws those anyway).
+	 */
+	private static final double HIDE_BEYOND = 64;
+	/** Wing particle trails only this close: specks further away cost the same to simulate. */
+	private static final double TRAIL_WITHIN = 32;
+	private static final String[] MODEL_SLOTS = {"wings", "head", "back"};
+
+	/** Squared distance from you to a point, or 0 when it can't be told (then everything is drawn). */
+	private static double distSqToYou(double x, double y, double z) {
+		Platform p = Platform.get();
+		if (p == null || !p.inWorld()) return 0;
+		try {
+			double dx = x - p.playerX(), dy = y - p.playerY(), dz = z - p.playerZ();
+			return dx * dx + dy * dy + dz * dz;
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
 
 	private static List<RenderBatch> models0(UUID uuid, boolean head, WingPose pose) {
+		if (pose.distanceSq > HIDE_BEYOND * HIDE_BEYOND) return Collections.emptyList();
 		Look l = look(uuid);
 		if (l == null) return Collections.emptyList();
 		Fx fx = fx(uuid);
@@ -764,7 +785,7 @@ public final class Cosmetics {
 		else fx.body = now;
 		float moving = Math.max(0, Math.min(1, pose.moving));
 		List<RenderBatch> out = new ArrayList<>(4);
-		for (String slot : new String[] {"wings", "head", "back"}) {
+		for (String slot : MODEL_SLOTS) {
 			Asset a = asset(l, slot);
 			if (a == null || a.model == null || a.model.head != head) continue;
 			boolean wings = "wings".equals(slot);
@@ -866,7 +887,9 @@ public final class Cosmetics {
 		Look l = look(uuid);
 		PolarCosmeticsModule m = module();
 		if (l == null || m == null) return Collections.emptyList();
-		List<RenderBatch> trail = trail(l, m, uuid, x, y, z, camYaw, camPitch);
+		double d2 = distSqToYou(x, y, z);
+		if (d2 > HIDE_BEYOND * HIDE_BEYOND) return Collections.emptyList();
+		List<RenderBatch> trail = d2 > TRAIL_WITHIN * TRAIL_WITHIN ? Collections.<RenderBatch>emptyList() : trail(l, m, uuid, x, y, z, camYaw, camPitch);
 		List<RenderBatch> aura = m.showAuras() ? auraOnly(l, uuid, x, y, z, camYaw, camPitch) : Collections.<RenderBatch>emptyList();
 		if (trail.isEmpty()) return aura;
 		if (aura.isEmpty()) return trail;

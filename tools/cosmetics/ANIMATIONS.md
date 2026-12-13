@@ -29,7 +29,12 @@ blends smoothly over a fifth of a second.
 | `swim` | swimming | `sneak`, `idle` |
 | `ride` | riding | `sneak`, `idle` |
 | `sleep` | in bed | `sneak`, `idle` |
+| `happy` | companions: their owner crouched twice quickly | `idle` |
 | `always` | all the time, on top of the others | - |
+
+Companions (`companions.py`) pick their clip from what the companion itself is doing, not the player: `walk` and
+`sprint` as it follows (sprint while catching up), `fly` for flyers on the move, `fall` in the air, `sleep` after its
+owner has stood still a while, `happy` for the hearts. Their head bone also turns towards the owner on top of the clips.
 
 `walk` and `sprint` play a little slower while the player is barely moving, so the beat matches the steps (turn that
 off with `"stride": false`). Wings with clips skip the old automatic fold/glide, because the clips do it.

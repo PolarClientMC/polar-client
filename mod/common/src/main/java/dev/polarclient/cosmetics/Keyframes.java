@@ -49,6 +49,7 @@ final class Keyframes {
 		FALLBACK.put("swim", new String[] {"swim", "sneak", "idle"});
 		FALLBACK.put("ride", new String[] {"ride", "sneak", "idle"});
 		FALLBACK.put("sleep", new String[] {"sleep", "sneak", "idle"});
+		FALLBACK.put("happy", new String[] {"happy", "idle"}); // companions only
 	}
 
 	/** One animated property of one bone: keys in time order. */
@@ -312,6 +313,7 @@ final class Keyframes {
 
 	/** Which state a player is in, for picking the clip. */
 	static String state(WingPose p) {
+		if (p.happy) return "happy";
 		if (p.sleeping) return "sleep";
 		if (p.swimming) return "swim";
 		if (p.gliding) return "glide";

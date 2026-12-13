@@ -27,7 +27,7 @@ export const FAQ = {
   profiles: ['What are profiles?', 'Profiles keep different setups, each with its own Minecraft version, folder, mods and memory. Make one from the button next to Play.'],
   redeem: ['How do I redeem a code?', 'Open Cosmetics in the launcher and type the code under Redeem.'],
   crash: ['My game crashed', 'The launcher shows a crash report. Make a post in the support forum with it and your Minecraft version.'],
-  cosmetics: ['Can others see my cosmetics?', 'Yes: other Polar Client players see your cape, wings, hats and aura in game.'],
+  cosmetics: ['Can others see my cosmetics?', 'Yes: other Polar Client players see your cape, wings, hats, aura and companion in game.'],
 };
 
 export const COMMANDS = [

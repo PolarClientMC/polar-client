@@ -7,6 +7,7 @@
   const FALLBACK = {
     idle: ['idle'], walk: ['walk', 'idle'], sprint: ['sprint', 'walk', 'idle'], sneak: ['sneak', 'idle'], fall: ['fall', 'idle'],
     fly: ['fly', 'fall', 'sprint', 'walk', 'idle'], glide: ['glide', 'fly', 'fall', 'sprint', 'walk', 'idle'], swim: ['swim', 'sneak', 'idle'], ride: ['ride', 'sneak', 'idle'], sleep: ['sleep', 'sneak', 'idle'],
+    happy: ['happy', 'idle'], // companions only (companion.js)
   };
   const BLEND = 0.2, STEP_DT = 1 / 120;
 
@@ -125,8 +126,9 @@
     });
   }
 
-  /** Which state a player is in: { moving, sprinting, sneaking, onGround, flying, gliding, swimming, riding, sleeping }. */
+  /** Which state a player (or a companion) is in: { moving, sprinting, sneaking, onGround, flying, gliding, swimming, riding, sleeping, happy }. */
   function state(p) {
+    if (p.happy) return 'happy';
     if (p.sleeping) return 'sleep';
     if (p.swimming) return 'swim';
     if (p.gliding) return 'glide';

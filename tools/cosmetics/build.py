@@ -19,6 +19,7 @@ import backs  # noqa: E402
 import capes  # noqa: E402
 import heads  # noqa: E402
 import wings  # noqa: E402
+import companions  # noqa: E402
 import revon  # noqa: E402
 import hazesmp  # noqa: E402
 import vexcraft  # noqa: E402
@@ -33,7 +34,7 @@ capes.ITEMS.append(winkcape.CAPE)  # ᴡιикк~ (Winkkk)  a winking husky in g
 import freecapes  # noqa: E402
 capes.ITEMS.extend(freecapes.SHIP)  # free cape week: players' photo capes (code-only)
 
-KINDS = [('cape', capes), ('wings', wings), ('head', heads), ('back', backs), ('aura', auras)]
+KINDS = [('cape', capes), ('wings', wings), ('head', heads), ('back', backs), ('aura', auras), ('companion', companions)]
 COLLECTIONS = [
     {'id': 'polar', 'name': 'Polar Collection'},
     {'id': 'celestial', 'name': 'Celestial'},

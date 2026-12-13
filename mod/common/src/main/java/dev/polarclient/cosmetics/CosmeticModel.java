@@ -75,6 +75,8 @@ final class CosmeticModel {
 	/** Keyframe clips by state ("idle", "walk", ...) and springs (see {@link Keyframes}); empty for older models. */
 	final Map<String, Keyframes.Clip> clips;
 	final List<Keyframes.Spring> springs;
+	/** Companions only: how it moves (see {@link Companion.Config}), else null. */
+	final Companion.Config companion;
 
 	CosmeticModel(JsonObject o) {
 		head = "head".equals(str(o, "anchor"));
@@ -112,6 +114,7 @@ final class CosmeticModel {
 		}
 		clips = Keyframes.clips(o.get("animations"));
 		springs = Keyframes.springs(o.get("physics"));
+		companion = "companion".equals(str(o, "anchor")) ? new Companion.Config(o.get("companion")) : null;
 	}
 
 	/** Whether this model moves by keyframes or springs (needs a per-player {@link Keyframes.Rig}). */
@@ -164,6 +167,12 @@ final class CosmeticModel {
 	 */
 	void emit(Map<String, Float> phases, float dt, float moving, long timeMs, int tint, RenderBatch base, RenderBatch glowBatch, Motion motion,
 			Map<String, float[]> keyed) {
+		emit(null, phases, dt, moving, timeMs, tint, base, glowBatch, motion, keyed);
+	}
+
+	/** The same, posed from the matrix `at` instead of the body (companions, drawn where they are in the world). */
+	void emit(float[] at, Map<String, Float> phases, float dt, float moving, long timeMs, int tint, RenderBatch base, RenderBatch glowBatch, Motion motion,
+			Map<String, float[]> keyed) {
 		java.util.HashMap<String, float[]> pose = new java.util.HashMap<>();
 		if (keyed != null) {
 			for (Map.Entry<String, float[]> e : keyed.entrySet()) pose.put(e.getKey(), e.getValue().clone());
@@ -189,7 +198,7 @@ final class CosmeticModel {
 			}
 		}
 		float size = Math.max(sizeRange[0], Math.min(sizeRange[1], motion.scale));
-		float[] root = size == 1 ? Mat4.identity() : Mat4.scaleAbout(size, scaleAbout[0] / 16f, scaleAbout[1] / 16f, scaleAbout[2] / 16f);
+		float[] root = at != null ? at : size == 1 ? Mat4.identity() : Mat4.scaleAbout(size, scaleAbout[0] / 16f, scaleAbout[1] / 16f, scaleAbout[2] / 16f);
 		boolean shaped = motion.fold != 0 || motion.glide != 0 || motion.lag != 0;
 		for (Bone b : bones) {
 			if (shaped) {

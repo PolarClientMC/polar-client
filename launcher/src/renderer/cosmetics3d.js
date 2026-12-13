@@ -175,6 +175,7 @@
         if (!item) return;
         if (item.texture) waits.push(texture(base + (item.textureHD || item.texture)).loaded);
         if (item.particles) waits.push(texture(base + item.particles.texture).loaded);
+        if (item.type === 'companion') waits.push(texture(base + (item.fx || 'companions/fx.png')).loaded);
         if (item.model && !state.models[item.model]) {
           state.models[item.model] = 'loading';
           try {
@@ -280,13 +281,13 @@
 
     // Keyframe clips and springs (keyframes.js): the wardrobe's poses map onto the game's states.
     const KF = window.PolarKeyframes;
-    function keyframed(item, model, dt, moving) {
+    function keyframed(item, model, dt, moving, given) {
       if (!KF || (!model.animations && !model.physics)) return null;
       if (!model._clips) { model._clips = KF.clips(model.animations); model._springs = KF.springs(model.physics); }
       const rigs = state.rigs || (state.rigs = {});
       const r = rigs[item.id] || (rigs[item.id] = KF.rig());
       const pose = state.pose || 'idle';
-      const p = {
+      const p = given || {
         moving, sprinting: pose === 'sprint', sneaking: pose === 'sneak', onGround: pose !== 'glide' && pose !== 'fly' && pose !== 'fall',
         flying: pose === 'fly', gliding: pose === 'glide', bodyYaw: state.bodyYaw || 0,
       };
@@ -295,7 +296,7 @@
       return out;
     }
 
-    function drawModel(item, model, anchorMat, dt, moving, motion = NO_MOTION) {
+    function drawModel(item, model, anchorMat, dt, moving, motion = NO_MOTION, given = null, extra = null) {
       const tex = texture(base + model.texture);
       const glowTex = model.glow ? texture(base + model.glow) : null;
       if (!tex || !tex.ready) return;
@@ -303,11 +304,16 @@
       const frame = frames > 1 ? Math.floor(now() / (model.frameTime || 100)) % frames : 0;
       const tint = hexColor(item.color || item.defaultColor);
       const anims = {};
-      const keyed = keyframed(item, model, dt, moving);
+      const keyed = keyframed(item, model, dt, moving, given);
       if (keyed) {
         for (const [bone, v] of Object.entries(keyed)) anims[bone] = { rot: v.slice(0, 3), pos: v.slice(3, 6), scale: v.slice(6, 9) };
         // clips do their own folding and gliding
         if (model._clips && Object.keys(model._clips).length) motion = NO_MOTION;
+      }
+      // a companion's head turning to look at its owner, on top of its clips
+      for (const [bone, r] of Object.entries(extra || {})) {
+        const cur = anims[bone] || (anims[bone] = { rot: [0, 0, 0], pos: [0, 0, 0], scale: [1, 1, 1] });
+        cur.rot = cur.rot.map((v, i) => v + r[i]);
       }
       for (const a of model.anims || []) {
         const v = animValue(item, a, dt, moving, motion);
@@ -450,6 +456,88 @@
       return state.time != null ? state.time : performance.now() - state.t0;
     }
 
+    // ---------------------------------------------------------------- companions (companion.js)
+    // The wardrobe's player stands still and the world slides back when it walks (state.travel); here the owner moves
+    // forward instead (state.ownerZ), the companion follows in that world, and both are drawn relative to the owner.
+    // The ground is flat at y 0.
+    const PC = window.PolarCompanion;
+    const FLAT = { solid: (bx, by) => by < 0 };
+    // An optional patch of ground under the player (state.ground = { texture, radius }), sliding back as the owner
+    // walks, so a companion's walking reads as walking. Fades out towards its edge.
+    function drawGround() {
+      const g = state.ground;
+      const tx = g && texture(base + g.texture);
+      if (!tx || !tx.ready) return;
+      const R = g.radius || 5, oz = (state.ownerZ || 0) % 1;
+      for (let x = -R; x <= R; x++) {
+        for (let z = -R - 1; z <= R; z++) {
+          const z0 = z - oz, cx = x + 0.5, cz = z0 + 0.5;
+          const a = Math.max(0, Math.min(1, 1.6 * (1 - Math.hypot(cx, cz) / (R + 0.5))));
+          if (a <= 0) continue;
+          batch.push({ tex: tx.tex, layer: 'translucent', pts: [[x, 0, z0], [x + 1, 0, z0], [x + 1, 0, z0 + 1], [x, 0, z0 + 1]],
+            uvs: [[0, 0], [1, 0], [1, 1], [0, 1]], c: [1, 1, 1, a], depth: 0 });
+        }
+      }
+    }
+
+    function drawCompanion(dt, camRight, camUp) {
+      const item = state.loadout.companion;
+      const model = item && state.models[item.model];
+      const travel = state.travel != null ? state.travel : state.walking * (state.pose === 'sprint' ? 5.6 : 4.3);
+      state.ownerZ = (state.ownerZ || 0) + travel * dt;
+      if (!PC || !model || model === 'loading') { state.comp = null; return; }
+      const air = (state.ownerY || 0) > 0.01;
+      const owner = { x: 0, y: state.ownerY || 0, z: state.ownerZ, yaw: 0, onGround: !air, sneaking: state.pose === 'sneak', eye: 1.62 };
+      const cfg = PC.settings(model.companion);
+      if (!state.comp || state.comp.id !== item.id) state.comp = { id: item.id, c: PC.create(cfg, owner), fx: [], happy: 0, zAt: 0, poof: -10 };
+      const C = state.comp, c = C.c;
+      PC.step(c, cfg, owner, dt, FLAT);
+      const sc = model.companion && model.companion.scale > 0 ? model.companion.scale : 1;
+      const yaw = (c.yaw + PC.spinAngle(c)) * RAD;
+      let m = M.t(c.x - owner.x, c.y, c.z - owner.z);
+      m = M.mul(m, M.ry(Math.PI - yaw));
+      m = M.mul(m, M.s(-sc, -sc, sc));
+      m = M.mul(m, M.t(0, -1.5, 0));
+      const extra = { [cfg.head]: [c.headPitch, c.headYaw, 0] };
+      drawModel(item, model, m, dt, 0, NO_MOTION, PC.pose(c, cfg), extra);
+      // little effects: hearts when happy, Zs asleep, a poof when it pops back to you
+      const fxTex = texture(base + (item.fx || 'companions/fx.png'));
+      const rel = [c.x - owner.x, c.y, c.z - owner.z];
+      if (c.happy > 0 && (C.happy <= 0 || now() - C.heartAt > 220)) {
+        C.heartAt = now();
+        C.fx.push({ f: 0, x: rel[0] + (Math.random() - 0.5) * 0.4, y: rel[1] + 0.7, z: rel[2] + (Math.random() - 0.5) * 0.4, vy: 0.9, age: 0, life: 1.1, s: 0.12 });
+      }
+      C.happy = c.happy;
+      if (c.sleep > 0.9 && now() - C.zAt > 1100) {
+        C.zAt = now();
+        C.fx.push({ f: 1, x: rel[0] + 0.15, y: rel[1] + 0.5, z: rel[2], vy: 0.35, vx: 0.12, age: 0, life: 1.8, s: 0.09 });
+      }
+      if (c.poof !== C.poof) {
+        C.poof = c.poof;
+        for (let i = 0; i < 10; i++) {
+          const a = Math.random() * 6.28;
+          C.fx.push({ f: 2, x: rel[0], y: rel[1] + 0.3 + Math.random() * 0.4, z: rel[2], vx: Math.cos(a) * 0.8, vz: Math.sin(a) * 0.8, vy: 0.3, age: 0, life: 0.6, s: 0.16 });
+        }
+      }
+      const ownerMove = travel * dt;
+      for (const p of C.fx) {
+        p.age += dt;
+        p.x += (p.vx || 0) * dt;
+        p.y += (p.vy || 0) * dt;
+        p.z += (p.vz || 0) * dt - ownerMove; // effects stay where they were made while the owner walks on
+      }
+      C.fx = C.fx.filter((p) => p.age < p.life);
+      if (!fxTex || !fxTex.ready) return;
+      const frames = 4;
+      for (const p of C.fx) {
+        const t = p.age / p.life, a = Math.min(1, t * 6) * Math.min(1, (1 - t) * 3), s = p.s * (p.f === 2 ? 1 + t : 1);
+        const corner = (dx, dy) => [p.x + (camRight[0] * dx + camUp[0] * dy) * s, p.y + (camRight[1] * dx + camUp[1] * dy) * s, p.z + (camRight[2] * dx + camUp[2] * dy) * s];
+        const u0 = p.f / frames, u1 = (p.f + 1) / frames;
+        batch.push({ tex: fxTex.tex, layer: 'translucent', pts: [corner(-1, 1), corner(1, 1), corner(1, -1), corner(-1, -1)],
+          uvs: [[u0, 0], [u1, 0], [u1, 1], [u0, 1]], c: [1, 1, 1, a], depth: 0 });
+      }
+    }
+
     function render(dt = 1 / 60) {
       const w = canvas.width, h = canvas.height;
       gl.viewport(0, 0, w, h);
@@ -463,7 +551,7 @@
       const moving = state.walking;
       const yaw = state.yaw * RAD;
       // the entity transform Minecraft uses for players
-      let ent = M.mul(M.ry(Math.PI - 0), M.s(-1, -1, 1));
+      let ent = M.mul(M.t(0, state.ownerY || 0, 0), M.mul(M.ry(Math.PI - 0), M.s(-1, -1, 1)));
       ent = M.mul(ent, M.s(0.9375, 0.9375, 0.9375));
       ent = M.mul(ent, M.t(0, -1.501, 0));
       const swing = Math.sin(t * 7) * 0.7 * moving;
@@ -525,7 +613,7 @@
       }
       const motion = wingMotion(dt);
       for (const [slot, item] of Object.entries(state.loadout)) {
-        if (!item || slot === 'cape' || slot === 'aura') continue;
+        if (!item || slot === 'cape' || slot === 'aura' || slot === 'companion') continue;
         const model = state.models[item.model];
         if (!model || model === 'loading') continue;
         const wings = slot === 'wings';
@@ -535,7 +623,7 @@
       // camera: orbit around the player
       const camDist = 5.2 / state.zoom;
       const cy = state.yaw * RAD, cp = state.pitch * RAD;
-      const target = [0, state.targetY, 0];
+      const target = state.target || [0, state.targetY, 0];
       const eye = [target[0] + Math.sin(cy) * Math.cos(cp) * camDist, target[1] + Math.sin(cp) * camDist, target[2] + Math.cos(cy) * Math.cos(cp) * camDist];
       const view = lookAt(eye, target);
       const camRight = [Math.cos(cy), 0, -Math.sin(cy)];
@@ -545,6 +633,8 @@
         stepParticles(aura, dt);
         drawParticles(aura, camRight, camUp);
       }
+      drawCompanion(dt, camRight, camUp);
+      drawGround();
       gl.uniformMatrix4fv(loc.proj, false, M.persp(30 * RAD, w / h, 0.05, 50));
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

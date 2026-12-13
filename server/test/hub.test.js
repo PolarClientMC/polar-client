@@ -17,6 +17,7 @@ const CATALOG = {
     { id: 'halo', name: 'Halo', type: 'head' },
     { id: 'pack', name: 'Backpack', type: 'back' },
     { id: 'aura_snow', name: 'Snowfall', type: 'aura' },
+    { id: 'companion_polar_cub', name: 'Polar Cub', type: 'companion' },
     { id: 'wings_vex', name: 'Vex Wings', type: 'wings', special: true, collection: 'vex' },
     { id: 'head_vex', name: 'Vex Crown', type: 'head', special: true, collection: 'vex' },
   ],
@@ -738,4 +739,20 @@ test('Polar skins: saved to the player, checked, shown to Polar players, and ser
   r = await call('POST', '/v1/admin/skin/remove', { admin, body: { player: 'Alice' } });
   assert.equal(r.data.skin, null);
   assert.equal((await skinStatus(`/v1/skins/${hashOf(b)}.png`)), 404);
+});
+
+test('a companion is worn like any other cosmetic, and only in its own slot', async () => {
+  const mojang = fakeMojang();
+  const { hub, call } = setup();
+  const alice = await signIn(call, mojang, ALICE);
+  const bob = await signIn(call, mojang, BOB);
+  const r = await call('PUT', '/v1/me/loadout', { token: alice, body: { slots: { companion: 'companion_polar_cub' } } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.loadout.slots, { companion: { id: 'companion_polar_cub' } });
+  const wrong = await call('PUT', '/v1/me/loadout', { token: alice, body: { slots: { back: 'companion_polar_cub' } } });
+  assert.equal(wrong.status, 400, 'not as a back item');
+  await goOnline(hub, alice);
+  await goOnline(hub, bob);
+  const players = (await call('POST', '/v1/players', { token: bob, body: { uuids: [ALICE.id] } })).data.players;
+  assert.deepEqual(players[dash(ALICE.id)].slots, { companion: { id: 'companion_polar_cub' } });
 });

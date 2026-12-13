@@ -17,6 +17,7 @@ public class PolarCosmeticsModule extends Module {
 	private long lastHurt;
 	private final BooleanSetting own = add(new BooleanSetting("show_own", "Show my cosmetics", true));
 	private final BooleanSetting auras = add(new BooleanSetting("auras", "Show auras", true));
+	private final BooleanSetting companions = add(new BooleanSetting("companions", "Show companions", true));
 	private final BooleanSetting badges = add(new BooleanSetting("badges", "Show the Polar badge next to names", true));
 	private final BooleanSetting animateWings = add(new BooleanSetting("animate_wings", "Animate wings", true));
 	private final BooleanSetting wingParticles = add(new BooleanSetting("wing_particles", "Wing particles", true));
@@ -60,6 +61,10 @@ public class PolarCosmeticsModule extends Module {
 
 	boolean showAuras() {
 		return auras.on();
+	}
+
+	boolean showCompanions() {
+		return companions.on();
 	}
 
 	boolean showBadges() {

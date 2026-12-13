@@ -3610,6 +3610,136 @@
     "texture": "textures/aura_shard_orbit.png",
     "frames": 13
    }
+  },
+  {
+   "id": "companion_snow_owl",
+   "name": "Snow Owl",
+   "description": "A snowy owl that flies beside you, turns its head to watch you and perches to nap.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_snow_owl.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_polar_cub",
+   "name": "Polar Cub",
+   "description": "A fluffy polar bear cub that waddles after you, hops when you jump and curls up to sleep.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_polar_cub.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_mini_penguin",
+   "name": "Mini Penguin",
+   "description": "A little penguin that waddles after you, flaps its flippers and belly-slides to keep up.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_mini_penguin.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_arctic_fox",
+   "name": "Arctic Fox",
+   "description": "A snow-white fox that trots beside you, wags its bushy tail and curls up in it to sleep.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_arctic_fox.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_little_snowman",
+   "name": "Little Snowman",
+   "description": "A cheerful little snowman in a knitted beanie that hops along after you.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_little_snowman.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_mini_yeti",
+   "name": "Mini Yeti",
+   "description": "A shaggy little yeti that stomps along beside you and beats its chest when you say hi.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_mini_yeti.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_baby_ender_dragon",
+   "name": "Baby Ender Dragon",
+   "description": "A baby dragon with glowing eyes that flaps along at your shoulder.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_baby_ender_dragon.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_ufo",
+   "name": "UFO",
+   "description": "A tiny flying saucer with a curious alien pilot and a ring of spinning lights.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_ufo.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_frost_wisp",
+   "name": "Frost Wisp",
+   "description": "A little ice spirit inside a glowing snowflake, with shards that circle around it.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_frost_wisp.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_robo_drone",
+   "name": "Robo Drone",
+   "description": "A four-rotor drone that hovers beside you and scans the world with its glowing lens.",
+   "collection": "polar",
+   "rarity": "epic",
+   "type": "companion",
+   "model": "models/companion_robo_drone.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_frost_raptor",
+   "name": "Frost Raptor",
+   "description": "A feathered little raptor in ice blue and teal that sprints after you and chirps for attention.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_frost_raptor.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_polar_mech",
+   "name": "Polar Mech",
+   "description": "A little polar bear piloting a walking mech with glowing lights and claw hands.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_polar_mech.json",
+   "fx": "companions/fx.png"
+  },
+  {
+   "id": "companion_polar_tiger",
+   "name": "Polar Tiger",
+   "description": "A tiger in Polar blue with navy stripes and glowing ice-blue eyes that prowls along beside you.",
+   "collection": "polar",
+   "rarity": "legendary",
+   "type": "companion",
+   "model": "models/companion_polar_tiger.json",
+   "fx": "companions/fx.png"
   }
  ],
  "badge": "badge.png"

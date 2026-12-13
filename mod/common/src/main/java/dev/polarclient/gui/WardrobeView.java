@@ -21,8 +21,8 @@ import java.util.Map;
  * buy it. The server checks every purchase and every outfit again.
  */
 public class WardrobeView extends View {
-	private static final String[] TABS = {"cape", "wings", "head", "back", "aura"};
-	private static final String[] TAB_NAMES = {"Capes", "Wings", "Hats", "Back", "Auras"};
+	private static final String[] TABS = {"cape", "wings", "head", "back", "aura", "companion"};
+	private static final String[] TAB_NAMES = {"Capes", "Wings", "Hats", "Back", "Auras", "Pets"};
 	private static final float LW = 118, RW = 198;
 	private static final int ACCENT = 0xFF5AD8FF, MUTED = 0xFF93A8C6, DIM = 0xFF5E7290, GOOD = 0xFF5FE3A1, GOLD = 0xFFFFD36B, BAD = 0xFFFF6B6B;
 
@@ -215,7 +215,7 @@ public class WardrobeView extends View {
 			});
 		}
 		// type tabs (the shop has "Everything" first)
-		int n = shop ? 6 : 5;
+		int n = TABS.length + (shop ? 1 : 0);
 		float tw = (RW - 12) / n;
 		for (int i = 0; i < n; i++) {
 			final int t = i;

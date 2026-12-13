@@ -948,6 +948,84 @@ export default {
    "type": "aura",
    "special": true,
    "collection": "shard"
+  },
+  {
+   "id": "companion_snow_owl",
+   "name": "Snow Owl",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_polar_cub",
+   "name": "Polar Cub",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_mini_penguin",
+   "name": "Mini Penguin",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_arctic_fox",
+   "name": "Arctic Fox",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_little_snowman",
+   "name": "Little Snowman",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_mini_yeti",
+   "name": "Mini Yeti",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_baby_ender_dragon",
+   "name": "Baby Ender Dragon",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_ufo",
+   "name": "UFO",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_frost_wisp",
+   "name": "Frost Wisp",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_robo_drone",
+   "name": "Robo Drone",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_frost_raptor",
+   "name": "Frost Raptor",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_polar_mech",
+   "name": "Polar Mech",
+   "type": "companion",
+   "collection": "polar"
+  },
+  {
+   "id": "companion_polar_tiger",
+   "name": "Polar Tiger",
+   "type": "companion",
+   "collection": "polar"
   }
  ]
 };

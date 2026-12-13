@@ -6,7 +6,7 @@ import { signToken, readToken, sameSecret, randomHex } from './token.js';
 import { offlineUuid, isOfflineUuid } from './offline.js';
 import TAG_LIST from './tags.js';
 
-export const SLOTS = ['cape', 'wings', 'head', 'back', 'aura'];
+export const SLOTS = ['cape', 'wings', 'head', 'back', 'aura', 'companion'];
 let ITEMS = new Map(catalog.items.map((i) => [i.id, i]));
 
 /** Swaps the cosmetics catalogue (the tests use a small one). */

@@ -109,6 +109,16 @@ public abstract class Platform {
 
 	public abstract double playerX();
 
+	/** Whether the block at (x, y, z) is solid to stand on (companions walk on it). Without a world: nothing is. */
+	public boolean solidBlock(int x, int y, int z) {
+		return false;
+	}
+
+	/** A player in the world: {body yaw in degrees, 1 if crouching, 1 if on the ground}, or null if they aren't here. */
+	public float[] playerState(java.util.UUID id) {
+		return null;
+	}
+
 	public abstract double playerY();
 
 	public abstract double playerZ();

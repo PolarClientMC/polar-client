@@ -874,4 +874,18 @@ public final class McPlatform extends Platform {
 	public boolean controlDown() {
 		return org.lwjgl.input.Keyboard.isKeyDown(29) || org.lwjgl.input.Keyboard.isKeyDown(157) || org.lwjgl.input.Keyboard.isKeyDown(219) || org.lwjgl.input.Keyboard.isKeyDown(220);
 	}
+
+	@Override
+	public boolean solidBlock(int x, int y, int z) {
+		if (mc().world == null) return false;
+		return mc().world.getBlockState(new net.minecraft.util.math.BlockPos(x, y, z)).getBlock().getMaterial().blocksMovement();
+	}
+
+	@Override
+	public float[] playerState(java.util.UUID id) {
+		if (mc().world == null || id == null) return null;
+		net.minecraft.entity.player.PlayerEntity p = mc().world.getPlayerByUuid(id);
+		if (p == null) return null;
+		return new float[] {p.bodyYaw, p.isSneaking() ? 1 : 0, p.onGround ? 1 : 0};
+	}
 }

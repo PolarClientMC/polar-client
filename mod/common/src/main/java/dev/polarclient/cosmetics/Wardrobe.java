@@ -30,7 +30,7 @@ public final class Wardrobe {
 	private Wardrobe() {
 	}
 
-	public static final String[] SLOTS = {"cape", "wings", "head", "back", "aura"};
+	public static final String[] SLOTS = {"cape", "wings", "head", "back", "aura", "companion"};
 	public static final int MAX_OUTFITS = 6;
 
 	public static final class Outfit {

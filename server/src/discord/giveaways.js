@@ -5,7 +5,7 @@ import { COLOR, PERM, ephemeral, options, button, row, parseDuration, humanDurat
 
 const ITEMS = new Map(catalog.items.map((i) => [i.id, i]));
 const MAX_LENGTH = 60 * 86400000;
-const TYPE_NAMES = { cape: 'Cape', wings: 'Wings', head: 'Hat', back: 'Back item', aura: 'Aura' };
+const TYPE_NAMES = { cape: 'Cape', wings: 'Wings', head: 'Hat', back: 'Back item', aura: 'Aura', companion: 'Companion' };
 
 export const itemName = (id) => (ITEMS.get(id) || { name: id }).name;
 

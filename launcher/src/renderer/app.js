@@ -2170,7 +2170,7 @@ polar.on('game:exit', () => setTimeout(() => loadCoins(true), 1500));
 
 // ---------------------------------------------------------------- Polar: shared sign-in gate
 const RARITY = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythic: 'Mythic' };
-const SLOT_NAMES = { cape: 'cape', wings: 'wings', head: 'hat', back: 'back item', aura: 'aura', tags: 'name tag' };
+const SLOT_NAMES = { cape: 'cape', wings: 'wings', head: 'hat', back: 'back item', aura: 'aura', companion: 'companion', tags: 'name tag' };
 const TINTS = ['#ffffff', '#1f1f24', '#ff4f5e', '#ff9a2e', '#ffd23f', '#3fbf74', '#2fd3c1', '#4fa3ff', '#2f4fe6', '#9b5cff', '#ff6fb5', '#8a5a35'];
 
 /** Signs in to the Polar server when needed. Returns the state, or shows why it can't in the gate element. */
@@ -2290,10 +2290,12 @@ function viewerLoadout() {
 }
 
 function frameFor(slot) {
-  if (slot === 'head') return { yaw: 25, pitch: 12, zoom: 1.9, targetY: 1.72 };
-  if (slot === 'aura') return { yaw: 200, pitch: 10, zoom: 0.85, targetY: 1.0 };
-  if (slot === 'wings') return { yaw: 205, pitch: 8, zoom: 0.95, targetY: 1.15 };
-  return { yaw: 200, pitch: 8, zoom: 1.05, targetY: 1.0 };
+  if (slot === 'head') return { yaw: 25, pitch: 12, zoom: 1.9, targetY: 1.72, target: null };
+  if (slot === 'aura') return { yaw: 200, pitch: 10, zoom: 0.85, targetY: 1.0, target: null };
+  if (slot === 'wings') return { yaw: 205, pitch: 8, zoom: 0.95, targetY: 1.15, target: null };
+  // companions stand beside the player (on their right): frame both, from the front
+  if (slot === 'companion') return { yaw: -30, pitch: 12, zoom: 0.72, targetY: 0.8, target: [-0.45, 0.8, -0.4] };
+  return { yaw: 200, pitch: 8, zoom: 1.05, targetY: 1.0, target: null };
 }
 
 function renderWardrobe() {
@@ -2343,7 +2345,12 @@ function renderWardrobe() {
   const dirty = !sameLoadout(wr.draft, wr.saved);
   $('wrSave').disabled = !dirty;
   $('wrUndo').disabled = !dirty;
-  if (wr.viewer) { wr.viewer.set(frameFor(wr.slot === 'tags' ? 'cape' : wr.slot)); wr.viewer.setLoadout(viewerLoadout()); }
+  if (wr.viewer) {
+    const loadout = viewerLoadout();
+    // a patch of snow to stand on when a companion is worn, so it has somewhere to walk
+    wr.viewer.set({ ...frameFor(wr.slot === 'tags' ? 'cape' : wr.slot), ground: loadout.companion ? { texture: 'companions/snowtile.png', radius: 5 } : null });
+    wr.viewer.setLoadout(loadout);
+  }
   renderWrNamePreview();
 }
 

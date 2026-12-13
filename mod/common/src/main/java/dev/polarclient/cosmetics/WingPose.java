@@ -12,6 +12,8 @@ public final class WingPose {
 	public boolean sprinting, sneaking, onGround = true, flying, gliding, swimming, riding, sleeping;
 	/** Wearing an elytra: wings are hidden (the two would overlap). */
 	public boolean elytra;
+	/** Companions only: its owner just crouched twice (a happy spin and hearts, see {@link Companion}). */
+	public boolean happy;
 	/** The body's turn, in degrees (the game's yaw), for the wings to trail a little behind fast turns. */
 	public float bodyYaw;
 	/** Squared distance from the camera in blocks; far away wings hold still to save work. */

@@ -35,13 +35,13 @@ public final class CosmeticsRender {
 
 	/**
 	 * Draws the batches with the current matrix. light: the entity's lightmap coordinates (Entity#getLightmapCoordinates),
-	 * restored afterwards; particles: true for aura sprites (no shading).
+	 * restored afterwards; particles: true when drawn from where the player stands (auras, companions). Sprites (and
+	 * glow) are never shaded; models (a companion's body) are, like the player's own cosmetics.
 	 */
 	public static void draw(List<RenderBatch> batches, int light, boolean particles) {
 		if (batches.isEmpty()) return;
 		MinecraftClient mc = MinecraftClient.getInstance();
 		float lx = light % 65536, ly = light / 65536;
-		if (particles) GlStateManager.disableLighting();
 		for (RenderBatch b : batches) {
 			if (!(b.texture instanceof Identifier) || b.vertices() == 0) continue;
 			mc.getTextureManager().bindTexture((Identifier) b.texture);
@@ -55,10 +55,9 @@ public final class CosmeticsRender {
 			}
 			if (b.layer == RenderBatch.TRANSLUCENT_BOTH) GlStateManager.disableCull();
 			else GlStateManager.enableCull();
-			if (glow) {
-				GlStateManager.disableLighting();
-				GLX.gl13MultiTexCoord2f(GLX.lightmapTextureUnit, 240f, 240f);
-			}
+			if (glow || b.layer == RenderBatch.TRANSLUCENT_BOTH) GlStateManager.disableLighting();
+			else GlStateManager.enableLighting();
+			if (glow) GLX.gl13MultiTexCoord2f(GLX.lightmapTextureUnit, 240f, 240f);
 			GlStateManager.color(1f, 1f, 1f, 1f);
 			Tessellator t = Tessellator.getInstance();
 			BufferBuilder bb = t.getBuffer();
@@ -68,10 +67,7 @@ public final class CosmeticsRender {
 				bb.vertex(b.x(i), b.y(i), b.z(i)).texture(b.u(i), b.v(i)).color(c >> 16 & 255, c >> 8 & 255, c & 255, c >>> 24).normal(b.nx(i), b.ny(i), b.nz(i)).next();
 			}
 			t.draw();
-			if (glow) {
-				GLX.gl13MultiTexCoord2f(GLX.lightmapTextureUnit, lx, ly);
-				if (!particles) GlStateManager.enableLighting();
-			}
+			if (glow) GLX.gl13MultiTexCoord2f(GLX.lightmapTextureUnit, lx, ly);
 			if (blend) {
 				GlStateManager.depthMask(true);
 				GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
@@ -79,6 +75,6 @@ public final class CosmeticsRender {
 			}
 			GlStateManager.enableCull();
 		}
-		if (particles) GlStateManager.enableLighting();
+		GlStateManager.enableLighting();
 	}
 }

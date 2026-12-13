@@ -1099,4 +1099,21 @@ public final class McPlatform extends Platform {
 			return null;
 		}
 	}
+
+	@Override
+	public boolean solidBlock(int x, int y, int z) {
+		net.minecraft.client.multiplayer.ClientLevel level = mc().level;
+		if (level == null) return false;
+		net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
+		return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+	}
+
+	@Override
+	public float[] playerState(java.util.UUID id) {
+		net.minecraft.client.multiplayer.ClientLevel level = mc().level;
+		if (level == null || id == null) return null;
+		net.minecraft.world.entity.player.Player p = level.getPlayerByUUID(id);
+		if (p == null) return null;
+		return new float[] {p.yBodyRot, p.isCrouching() ? 1 : 0, p.onGround() ? 1 : 0};
+	}
 }

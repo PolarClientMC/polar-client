@@ -22,7 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'server', 'public', 'cosmetics')
 SKIN = os.path.join(ROOT, 'launcher', 'src', 'renderer', 'assets', 'mannequin.png')
 # camera per kind: yaw:pitch:zoom, and the height it looks at
-CAMERAS = {'cape': ('200:6:1.55', 0.92), 'wings': ('200:10:0.64', 1.28), 'head': ('28:14:2.3', 1.74), 'back': ('205:8:1.4', 1.0), 'aura': ('200:8:1.0', 1.0)}
+CAMERAS = {'cape': ('200:6:1.55', 0.92), 'wings': ('200:10:0.64', 1.28), 'head': ('28:14:2.3', 1.74), 'back': ('205:8:1.4', 1.0), 'aura': ('200:8:1.0', 1.0),
+           'companion': ('28:10:1.45', 0.42)}
 SIZE = (320, 400)
 PER_PAGE = 12  # browsers allow about 16 WebGL canvases per page
 # cosmetics shown in another pose or camera than their kind's (wings that fold away would look tiny in their card)
@@ -62,7 +63,7 @@ def main(only):
                     page.add_init_script(f'window.SKIN = {json.dumps(skin)};')
                     sets = ';'.join(i['id'] for i in chunk)
                     page.goto(f'http://127.0.0.1:{port}/tools/cosmetics/preview/index.html?sets={sets}&views={views}&size={SIZE[0]}&ty={ty}'
-                              f"&boost={2.5 if kind == 'aura' else 1}&walk={walk}" + (f'&pose={pose}' if pose else ''))
+                              f"&boost={2.5 if kind == 'aura' else 1}&walk={walk}" + (f'&pose={pose}' if pose else '') + ('&solo=1' if kind == 'companion' else ''))
                     page.wait_for_function('window.ready === true', timeout=60000)
                     page.wait_for_timeout(300)
                     page.evaluate('window.stepAll(1/30, 75)')

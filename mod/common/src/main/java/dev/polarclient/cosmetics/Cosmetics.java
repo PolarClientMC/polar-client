@@ -76,6 +76,8 @@ public final class Cosmetics {
 	/** A catalogue entry, as far as the game needs it. */
 	static final class Item {
 		String id, type, model, texture, textureHD, name;
+		/** Companions: their effects strip (hearts, Zs, a poof, a sparkle). */
+		String fx;
 		boolean special, tint;
 		int frames = 1, frameTime = 100, defaultColor = 0xFFFFFFFF;
 		JsonObject particles;
@@ -98,6 +100,10 @@ public final class Cosmetics {
 		int trailW, trailH;
 		int[] trailPixels;
 		Object trailTexture;
+		/** Companions only: the effects strip (four 16 x 16 sprites side by side). */
+		int fxW, fxH;
+		int[] fxPixels;
+		Object fxTexture;
 	}
 
 	/** A Polar skin picture, made ready for the game (64 x 64, like the game's own skins). */
@@ -120,6 +126,13 @@ public final class Cosmetics {
 		final CosmeticModel.Motion keyedMotion = new CosmeticModel.Motion();
 		String auraId, trailId;
 		long head, body, auraAt, trailAt, seen;
+		/** The companion: its state, which one it is, its clock; where its owner is; its hearts, Zs and poofs. */
+		Companion.State comp;
+		String compId;
+		long compAt;
+		final Companion.Owner owner = new Companion.Owner();
+		final List<double[]> sparks = new ArrayList<>();
+		float heartAt = -10, zAt = -10, poofSeen = -10;
 		/** The wings' pose, eased towards what the player is doing (0..1 each), and how fast the body turns. */
 		float sprint, fold, glide, fly, yawSpeed, lastYaw;
 		boolean hasYaw;
@@ -255,6 +268,7 @@ public final class Cosmetics {
 				it.frameTime = j.has("frameTime") ? j.get("frameTime").getAsInt() : 100;
 				if (j.has("defaultColor")) it.defaultColor = parseColor(str(j, "defaultColor"));
 				it.particles = j.has("particles") ? j.getAsJsonObject("particles") : null;
+				it.fx = j.has("fx") ? str(j, "fx") : null;
 				items.put(it.id, it);
 			}
 			catalog = Collections.unmodifiableMap(items);
@@ -356,6 +370,16 @@ public final class Cosmetics {
 				a.h = a.model.texH;
 				a.pixels = frames(LauncherBridge.polarFile(str(m, "texture"), 30000), a.frames, a.w, a.h);
 				if (a.model.glow) a.glowPixels = frames(LauncherBridge.polarFile(str(m, "glow"), 30000), a.frames, a.w, a.h);
+				if ("companion".equals(it.type) && it.fx != null) {
+					try { // its hearts and Zs: nice to have, never a reason to leave the companion out
+						BufferedImage img = image(LauncherBridge.polarFile(it.fx, 30000));
+						a.fxW = img.getWidth();
+						a.fxH = img.getHeight();
+						a.fxPixels = img.getRGB(0, 0, a.fxW, a.fxH, null, 0, a.fxW);
+					} catch (Exception e) {
+						a.fxPixels = null;
+					}
+				}
 				if ("wings".equals(it.type) && it.particles != null && it.particles.has("texture")) {
 					a.trail = new Aura.Settings(it.particles);
 					BufferedImage img = image(LauncherBridge.polarFile(str(it.particles, "texture"), 30000));
@@ -891,11 +915,146 @@ public final class Cosmetics {
 		if (d2 > HIDE_BEYOND * HIDE_BEYOND) return Collections.emptyList();
 		List<RenderBatch> trail = d2 > TRAIL_WITHIN * TRAIL_WITHIN ? Collections.<RenderBatch>emptyList() : trail(l, m, uuid, x, y, z, camYaw, camPitch);
 		List<RenderBatch> aura = m.showAuras() ? auraOnly(l, uuid, x, y, z, camYaw, camPitch) : Collections.<RenderBatch>emptyList();
-		if (trail.isEmpty()) return aura;
-		if (aura.isEmpty()) return trail;
-		List<RenderBatch> both = new ArrayList<>(aura);
-		both.addAll(trail);
-		return both;
+		List<RenderBatch> pet = m.showCompanions() && d2 <= COMPANION_WITHIN * COMPANION_WITHIN ? companion(l, uuid, x, y, z, camYaw, camPitch)
+				: Collections.<RenderBatch>emptyList();
+		if (trail.isEmpty() && pet.isEmpty()) return aura;
+		if (aura.isEmpty() && pet.isEmpty()) return trail;
+		List<RenderBatch> all = new ArrayList<>(aura);
+		all.addAll(trail);
+		all.addAll(pet);
+		return all;
+	}
+
+	// ---------------------------------------------------------------- companions
+
+	/** Companions further than this from you (blocks) aren't simulated or drawn. */
+	private static final double COMPANION_WITHIN = 48;
+	private static final Companion.World WORLD = (bx, by, bz) -> {
+		Platform p = Platform.get();
+		return p != null && p.solidBlock(bx, by, bz);
+	};
+
+	/**
+	 * A player's companion, simulated from where they are (x, y, z: their feet as drawn this frame) and drawn where it
+	 * is in the world, relative to them: the model, its glow, and its hearts, Zs and poofs.
+	 */
+	private static List<RenderBatch> companion(Look l, UUID uuid, double x, double y, double z, float camYaw, float camPitch) {
+		Asset a = asset(l, "companion");
+		if (a == null || a.model == null || a.model.companion == null) return Collections.emptyList();
+		Object tex = texture(a, "companion");
+		if (tex == null) return Collections.emptyList();
+		Platform p = Platform.get();
+		Fx fx = fx(uuid);
+		String id = l.items.get("companion");
+		long now = System.nanoTime();
+		float dt = fx.compAt == 0 ? 0 : Math.min(0.25f, (now - fx.compAt) / 1e9f);
+		fx.compAt = now;
+		Companion.Config cfg = a.model.companion;
+		Companion.Owner o = fx.owner;
+		o.x = x;
+		o.y = y;
+		o.z = z;
+		float[] st = p == null ? null : p.playerState(uuid);
+		if (st != null) {
+			o.yaw = st[0];
+			o.sneaking = st[1] > 0;
+			o.onGround = st[2] > 0;
+		}
+		if (fx.comp == null || !id.equals(fx.compId)) {
+			fx.comp = Companion.create(cfg, o, WORLD);
+			fx.compId = id;
+			fx.sparks.clear();
+			fx.poofSeen = fx.comp.poof;
+		} else {
+			Companion.step(fx.comp, cfg, o, dt, WORLD);
+		}
+		Companion.State c = fx.comp;
+		Keyframes.Rig rig = fx.rigs.get("companion");
+		if (rig == null || !id.equals(rig.item)) {
+			fx.rigs.put("companion", rig = new Keyframes.Rig());
+			rig.item = id;
+		}
+		Map<String, float[]> keyed = new HashMap<>();
+		Keyframes.play(a.model.clips, a.model.springs, rig, Companion.pose(c, cfg), dt, keyed);
+		float[] head = keyed.get(cfg.head);
+		if (head == null) keyed.put(cfg.head, head = Keyframes.base());
+		head[0] += c.headPitch;
+		head[1] += c.headYaw;
+		// the same placing as a player's body: turned to its yaw, model space flipped to the world's, feet on the ground
+		float yaw = (float) Math.toRadians(c.yaw + Companion.spinAngle(c));
+		float[] at = Mat4.mul(Mat4.translate((float) (c.x - x), (float) (c.y - y), (float) (c.z - z)), Mat4.rotY((float) Math.PI - yaw));
+		at = Mat4.mul(at, Mat4.scale(-cfg.scale, -cfg.scale, cfg.scale));
+		at = Mat4.mul(at, Mat4.translate(0, -1.5f, 0));
+		RenderBatch base = new RenderBatch(tex, a.model.translucent ? RenderBatch.TRANSLUCENT : RenderBatch.CUTOUT);
+		Object glowTex = glowTexture(a);
+		RenderBatch glow = glowTex != null ? new RenderBatch(glowTex, RenderBatch.GLOW) : null;
+		a.model.emit(at, fx.phases, dt, 0, System.currentTimeMillis(), 0xFFFFFFFF, base, glow, CosmeticModel.Motion.NONE, keyed);
+		List<RenderBatch> out = new ArrayList<>(3);
+		out.add(base);
+		if (glow != null && glow.count > 0) out.add(glow);
+		RenderBatch sparks = sparks(a, fx, c, dt, x, y, z, camYaw, camPitch);
+		if (sparks != null) out.add(sparks);
+		return out;
+	}
+
+	/** Hearts when it's happy, Zs while it sleeps, a puff when it pops back to you: world-space sprites facing you. */
+	private static RenderBatch sparks(Asset a, Fx fx, Companion.State c, float dt, double ox, double oy, double oz, float camYaw, float camPitch) {
+		Platform p = Platform.get();
+		if (a.fxPixels == null || p == null) return null;
+		if (a.fxTexture == null) {
+			if (!spend()) return null;
+			a.fxTexture = p.createTexture("cosmetic_fx", a.fxW, a.fxH);
+			p.uploadTexture(a.fxTexture, a.fxPixels);
+		}
+		java.util.Random r = java.util.concurrent.ThreadLocalRandom.current();
+		List<double[]> s = fx.sparks; // {sprite, x, y, z, vx, vy, vz, age, life, size}
+		if (c.happy > 0 && c.time - fx.heartAt > 0.22f) {
+			fx.heartAt = c.time;
+			s.add(new double[] {0, c.x + (r.nextDouble() - 0.5) * 0.4, c.y + 0.7, c.z + (r.nextDouble() - 0.5) * 0.4, 0, 0.9, 0, 0, 1.1, 0.12});
+		}
+		if (c.sleep > 0.9f && c.time - fx.zAt > 1.1f) {
+			fx.zAt = c.time;
+			s.add(new double[] {1, c.x + 0.15, c.y + 0.5, c.z, 0.12, 0.35, 0, 0, 1.8, 0.09});
+		}
+		if (c.poof != fx.poofSeen) {
+			fx.poofSeen = c.poof;
+			for (int i = 0; i < 10; i++) {
+				double ang = r.nextDouble() * Math.PI * 2;
+				s.add(new double[] {2, c.x, c.y + 0.3 + r.nextDouble() * 0.4, c.z, Math.cos(ang) * 0.8, 0.3, Math.sin(ang) * 0.8, 0, 0.6, 0.16});
+			}
+		}
+		for (Iterator<double[]> it = s.iterator(); it.hasNext(); ) {
+			double[] q = it.next();
+			q[7] += dt;
+			if (q[7] >= q[8]) {
+				it.remove();
+				continue;
+			}
+			q[1] += q[4] * dt;
+			q[2] += q[5] * dt;
+			q[3] += q[6] * dt;
+		}
+		if (s.isEmpty()) return null;
+		double yaw = Math.toRadians(camYaw), pitch = Math.toRadians(camPitch);
+		float rx = (float) -Math.cos(yaw), rz = (float) -Math.sin(yaw);
+		float fx0 = (float) (-Math.sin(yaw) * Math.cos(pitch)), fy0 = (float) -Math.sin(pitch), fz0 = (float) (Math.cos(yaw) * Math.cos(pitch));
+		float ux = -rz * fy0, uy = rz * fx0 - rx * fz0, uz = rx * fy0;
+		RenderBatch b = new RenderBatch(a.fxTexture, RenderBatch.TRANSLUCENT_BOTH);
+		float[][] corners = {{-1, 1}, {1, 1}, {1, -1}, {-1, -1}};
+		for (double[] q : s) {
+			float t = (float) (q[7] / q[8]);
+			float alpha = Math.min(1, t * 6) * Math.min(1, (1 - t) * 3);
+			float size = (float) q[9] * (q[0] == 2 ? 1 + t : 1);
+			float u0 = (float) q[0] / 4f, u1 = u0 + 0.25f;
+			float[] us = {u0, u1, u1, u0}, vs = {0, 0, 1, 1};
+			float px = (float) (q[1] - ox), py = (float) (q[2] - oy), pz = (float) (q[3] - oz);
+			int color = Math.round(alpha * 255) << 24 | 0xFFFFFF;
+			for (int k = 0; k < 4; k++) {
+				float dx = corners[k][0] * size, dy = corners[k][1] * size;
+				b.vertex(px + rx * dx + ux * dy, py + uy * dy, pz + rz * dx + uz * dy, us[k], vs[k], 0, 1, 0, color);
+			}
+		}
+		return b.count > 0 ? b : null;
 	}
 
 	/** Particles that drift off a player's wings (only wings that have them, and only with Wing particles on). */

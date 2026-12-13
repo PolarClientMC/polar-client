@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "release-1.0.36",
+      "date": "2026-12-13",
+      "tag": "Update",
+      "title": "Polar Client 1.0.36",
+      "body": "New Companions",
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
+    },
+    {
       "id": "release-1.0.35",
       "date": "2026-12-07",
       "tag": "Update",

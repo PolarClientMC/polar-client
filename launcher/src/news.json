@@ -1,6 +1,15 @@
 {
   "items": [
     {
+      "id": "release-1.0.38",
+      "date": "2026-12-18",
+      "tag": "Update",
+      "title": "Polar Client 1.0.38",
+      "body": "Polar Client 1.0.38",
+      "link": "https://polar-website.polarclientminecraft.workers.dev/changelog/",
+      "linkLabel": "What's new"
+    },
+    {
       "id": "release-1.0.37",
       "date": "2026-12-16",
       "tag": "Update",

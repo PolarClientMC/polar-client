@@ -27,7 +27,17 @@ jobs:
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
-      - run: ./gradlew build
+      # Maven Central sometimes answers "429 Too Many Requests" when many builds download at once: wait and try again
+      - name: Build (tries again if Maven Central is busy)
+        shell: bash
+        run: |
+          for i in 1 2 3 4; do
+            ./gradlew build && exit 0
+            [ $i -eq 4 ] && break
+            echo "::warning::Build try $i failed (often Maven Central saying Too Many Requests); trying again in $((i*45)) s"
+            sleep $((i*45))
+          done
+          exit 1
       - name: Check the game hooks against this Minecraft version (tools/mixin-audit)
         env:
           MC_VERSION: ${{ matrix.minecraft }}

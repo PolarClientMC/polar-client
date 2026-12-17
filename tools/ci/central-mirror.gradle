@@ -1,0 +1,9 @@
+// Gradle init script used by the GitHub builds only (see .github/workflows): Maven Central often answers
+// "429 Too Many Requests" to GitHub's machines, so libraries come from Google's copy of Maven Central first.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+beforeSettings { settings ->
+	settings.pluginManagement.repositories.maven { name = 'CentralMirror'; url = mirror }
+}
+beforeProject { project ->
+	project.repositories.maven { name = 'CentralMirror'; url = mirror }
+}

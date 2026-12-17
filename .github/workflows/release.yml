@@ -58,6 +58,10 @@ jobs:
           distribution: 'microsoft'
       - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
+      # Maven Central often answers "429 Too Many Requests" to GitHub's machines: take its libraries from Google's copy first
+      - name: Use Google's copy of Maven Central
+        shell: bash
+        run: mkdir -p ~/.gradle/init.d && cp ../../tools/ci/central-mirror.gradle ~/.gradle/init.d/
       # the mod shows this version on the title screen (gradle.properties keeps 1.0.0 for local builds)
       # Maven Central sometimes answers "429 Too Many Requests" when many builds download at once: wait and try again
       - name: Build (tries again if Maven Central is busy)

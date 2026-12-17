@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest] # macOS left out for now: GitHub's Mac runners kept not starting
     runs-on: ${{ matrix.os }}
     defaults:
       run:

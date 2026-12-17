@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest] # macOS left out for now: GitHub's Mac runners kept not starting
     runs-on: ${{ matrix.os }}
     # the Windows installer is the one that matters; a macOS or Linux build failing doesn't stop the release
     continue-on-error: ${{ matrix.os != 'windows-latest' }}
@@ -132,6 +132,8 @@ jobs:
 
   publish:
     needs: [version, launcher]
+    # still publishes when only the Linux launcher failed (the step below stops if the Windows installer is missing)
+    if: ${{ !cancelled() && needs.version.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
